@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Debout ! — le réveil qui exige des pompes</title>
+<meta name="theme-color" content="#c4622d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Debout !">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Playfair+Display:wght@700;900&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  /* ====== PERSONNALISE ICI : couleurs du système chaleureux ====== */
+  :root{--creme:#faf7f2;--terra:#c4622d;--sauge:#5a7a5e;--encre:#2b1a10;--doux:#6b5a4e}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{font-family:Outfit,system-ui,sans-serif;background:var(--creme);color:var(--encre);
+       padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);max-width:480px;margin:0 auto}
+  h1,h2{font-family:'Playfair Display',serif}
+  .screen{display:none;min-height:100%;flex-direction:column;gap:16px;padding:20px 0}
+  .screen.on{display:flex}
+  .btn{border:0;border-radius:16px;padding:18px;font:600 18px Outfit,sans-serif;background:var(--terra);color:#fff;width:100%}
+  .btn.ghost{background:transparent;color:var(--encre);border:2px solid var(--encre)}
+  .btn.sauge{background:var(--sauge)}
+  .card{background:#fff;border-radius:20px;padding:16px;box-shadow:0 2px 0 rgba(0,0,0,.06)}
+  .mono{font-family:'DM Mono',monospace}
+  .big{font:900 64px 'Playfair Display',serif;line-height:1}
+  .row{display:flex;gap:12px;align-items:center}
+  .muted{color:var(--doux);font-size:15px}
+  label{display:block;font-weight:600;margin:12px 0 6px}
+  input,select{width:100%;padding:14px;border-radius:12px;border:2px solid #e5ddd2;font:16px Outfit,sans-serif;background:#fff}
+  #coachWrap{display:flex;justify-content:center;transition:transform .4s}
+  .bubble{background:#fff;border-radius:18px;padding:12px 16px;font-weight:600;text-align:center;min-height:48px}
+  /* écran mission */
+  #mission{position:fixed;inset:0;max-width:none;padding:0;background:#000;color:#fff;gap:0}
+  #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  #skel{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);z-index:1;pointer-events:none}
+  #mHud{background:linear-gradient(rgba(0,0,0,.55),transparent 30%,transparent 60%,rgba(0,0,0,.6))}
+  #mStatus{align-self:center;margin-top:8px;padding:6px 14px;border-radius:99px;font-weight:600;font-size:15px;background:rgba(0,0,0,.6)}
+  #mStatus.ok{background:var(--sauge)}
+  #mDebug{font:500 13px 'DM Mono',monospace;text-align:center;opacity:.85;margin-top:4px}
+  #mErr{display:none;position:absolute;inset:0;z-index:5;background:var(--creme);color:var(--encre);padding:32px 16px;flex-direction:column;gap:16px;justify-content:center}
+  #mErr.on{display:flex}
+  #mission.back #cam,#mission.back #skel{transform:none}
+  .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .keys button{border:0;border-radius:16px;padding:18px 0;font:800 26px Outfit;background:#fff;color:var(--encre);box-shadow:0 2px 0 rgba(0,0,0,.08)}
+  .keys button.ok{background:var(--sauge);color:#fff}
+  #qText{font:900 52px 'Playfair Display',serif;text-align:center}
+  #qAns{font:500 40px 'DM Mono',monospace;text-align:center;min-height:52px;border-bottom:3px solid var(--encre);margin:0 40px}
+  .shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+  #mQuit{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;z-index:4;background:rgba(0,0,0,.5);color:#fff;border:0;border-radius:99px;padding:8px 12px;font:600 13px Outfit}
+  #mHud{position:relative;z-index:2;pointer-events:none;display:flex;flex-direction:column;height:100%;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)}
+  #mCount{font:900 120px 'Playfair Display',serif;text-align:center;line-height:1}
+  #mGoal{text-align:center;font-size:18px;opacity:.85}
+  #mStage{flex:1;display:flex;align-items:flex-end;justify-content:space-between}
+  #mBubble{color:var(--encre)}
+  #tapZone{position:absolute;inset:0;z-index:1}
+  .tag{display:inline-block;background:var(--sauge);color:#fff;border-radius:99px;padding:4px 10px;font-size:13px}
+  ol.steps{padding-left:20px;line-height:1.6}
+  .streakDots{display:flex;gap:6px;justify-content:center}
+  .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--sauge)}
+  .dot.full{background:var(--sauge)}
+</style>
+</head>
+<body>
+
+<!-- ================= ACCUEIL ================= -->
+<section id="home" class="screen on">
+  <div class="row" style="justify-content:space-between">
+    <h1 style="font-size:32px">Debout !</h1>
+    <span class="tag mono" id="ver"></span>
+  </div>
+  <div id="coachWrap"></div>
+  <div class="bubble card" id="homeBubble"></div>
+  <div class="card" style="text-align:center">
+    <div class="muted">Série en cours</div>
+    <div class="big" id="streak">0</div>
+    <div class="muted" id="streakLabel">jour</div>
+    <div class="streakDots" id="week" style="margin-top:10px"></div>
+  </div>
+  <button class="btn" onclick="startMission()">Lancer la mission du matin</button>
+  <button class="btn ghost" onclick="show('setup')">Brancher sur mon réveil</button>
+  <button class="btn ghost" onclick="show('settings')">Personnaliser mon coach</button>
+</section>
+
+<!-- ================= MISSION ================= -->
+<section id="mission" class="screen">
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="skel"></canvas>
+  <button id="mQuit" onclick="goHome()">Quitter</button>
+  <div id="mErr">
+    <h2>La caméra ne démarre pas</h2>
+    <p id="mErrTxt"></p>
+    <button class="btn" onclick="startMission()">Réessayer</button>
+    <button class="btn ghost" onclick="useNose()">Compter avec le nez à la place</button>
+  </div>
+  <div id="tapZone"></div>
+  <div id="mHud">
+    <div id="mCount">0</div>
+    <div id="mGoal"></div>
+    <div id="mStatus"></div>
+    <div id="mDebug"></div>
+    <div id="mStage">
+      <div class="bubble" id="mBubble" style="max-width:60%"></div>
+      <div id="mCoach" style="width:150px"></div>
+    </div>
+    <div class="muted" id="mHint" style="color:#fff;text-align:center;margin-top:8px"></div>
+  </div>
+</section>
+
+<!-- ================= MISSION CALCUL ================= -->
+<section id="math" class="screen">
+  <div class="row" style="justify-content:space-between">
+    <span class="mono" id="qCount"></span><button class="btn ghost" style="width:auto;padding:8px 14px;font-size:14px" onclick="goHome()">Quitter</button>
+  </div>
+  <div class="row"><div id="qCoach" style="width:110px"></div><div class="bubble card" id="qBubble" style="flex:1"></div></div>
+  <div id="qText"></div>
+  <div id="qAns"></div>
+  <div class="keys" id="keys"></div>
+</section>
+
+<!-- ================= BRAVO ================= -->
+<section id="done" class="screen">
+  <h1 style="font-size:36px;text-align:center">Mission accomplie</h1>
+  <div id="doneCoach" style="display:flex;justify-content:center"></div>
+  <div class="card" style="text-align:center">
+    <div class="big" id="doneReps"></div>
+    <div class="muted" id="doneTxt"></div>
+  </div>
+  <button class="btn" onclick="share()">Partager ma victoire</button>
+  <button class="btn ghost" onclick="goHome()">Retour</button>
+</section>
+
+<!-- ================= BRANCHER SUR LE RÉVEIL ================= -->
+<section id="setup" class="screen">
+  <h2>Brancher sur ton réveil</h2>
+  <p class="muted">Une webapp ne peut pas sonner quand le téléphone est verrouillé. Ton réveil habituel sonne, puis il ouvre la mission tout seul.</p>
+  <div class="card">
+    <b>Étape 0 : installe l'app</b>
+    <p class="muted" style="margin-top:6px">iPhone : Safari, bouton Partager, « Sur l'écran d'accueil ». Android : menu Chrome, « Installer l'application ».</p>
+  </div>
+  <div class="card">
+    <b>iPhone (app Raccourcis)</b>
+    <ol class="steps muted" style="margin-top:6px">
+      <li>Raccourcis, onglet Automatisation, « + »</li>
+      <li>Choisis « Alarme », puis « Est arrêtée »</li>
+      <li>Coche « Exécuter immédiatement »</li>
+      <li>Action « Ouvrir les URL », colle le lien ci-dessous</li>
+    </ol>
+  </div>
+  <div class="card">
+    <b>Android (Samsung : Modes et routines)</b>
+    <p class="muted" style="margin-top:6px">Condition « Alarme fermée », action « Ouvrir une app ou un lien » avec le lien ci-dessous.</p>
+  </div>
+  <div class="card">
+    <div class="muted">Lien de ta mission</div>
+    <div class="mono" id="missionUrl" style="word-break:break-all;margin:8px 0"></div>
+    <button class="btn sauge" onclick="copyUrl()">Copier le lien</button>
+  </div>
+  <button class="btn ghost" onclick="goHome()">Retour</button>
+</section>
+
+<!-- ================= PERSONNALISER ================= -->
+<section id="settings" class="screen">
+  <h2>Ton coach</h2>
+  <label>Nom du coach</label><input id="sName">
+  <label>Nombre de pompes (mission pompes)</label><input id="sReps" type="number" min="1" max="100">
+  <label>Mission du matin</label>
+  <select id="sMode">
+    <option value="cam">Pompes, vérifiées par la caméra</option>
+    <option value="math">Calcul mental (si tu ne peux pas faire de pompes)</option>
+    <option value="objet">Chasse à l'objet : va chercher une tasse, une fourchette…</option>
+    <option value="nez">Pompes, nez sur l'écran (secours, sans vérification)</option>
+  </select>
+  <label>Voix du coach</label>
+  <select id="sVoice"><option value="1">Oui, qu'il crie</option><option value="0">Non, en silence</option></select>
+  <label id="sLinesLabel">Ses répliques (une par ligne)</label>
+  <p class="muted" id="sLinesHelp" style="margin-bottom:6px"></p>
+  <textarea id="sLines" rows="4" style="width:100%;padding:14px;border-radius:12px;border:2px solid #e5ddd2;font:16px Outfit"></textarea>
+  <button class="btn" onclick="saveSettings()">Enregistrer</button>
+  <button class="btn ghost" onclick="goHome()">Annuler</button>
+</section>
+
+<script type="module">
+/* =====================================================================
+   DEBOUT ! — réveil à pompes. HTML unique + JS vanilla + localStorage.
+   Les lignes marquées « PERSONNALISE » sont celles que les étudiants modifient.
+   ===================================================================== */
+const APP_VERSION = 'v0.4';
+const KEY = 'debout_v1_';                      // préfixe de toutes les clés localStorage
+
+/* ---------- PERSONNALISE : réglages par défaut du coach ---------- */
+const DEFAULTS = {
+  name: 'Pépin',
+  reps: 10,
+  mode: 'cam',
+  voice: '1',
+  // Répliques par mission. Dans la chasse à l'objet, {objet} est remplacé par l'objet demandé.
+  lines: "Plus bas que ça !\nMa grand-mère descend plus bas.\nTu dors encore ou quoi ?\nAllez, le lit ne va pas s'envoler !",
+  linesHunt: "Alors, {objet}, ça vient ?\nJe t'ai demandé {objet}, pas une sieste !\nFouille la cuisine, je veux {objet} !\nToujours pas {objet} ? Bouge !",
+  linesMath: "Faux ! Réveille-toi !\nNon. Ton cerveau dort encore.\nRaté. On recommence !"
+};
+const HELLO = ["Debout là-dedans !", "C'est l'heure des pompes !", "Le lit, c'est fini. On descend !"];
+const LINE_KEY = { cam: 'lines', nez: 'lines', objet: 'linesHunt', math: 'linesMath' };
+const LINE_HELP = {
+  lines: "Ce qu'il crie quand tu ralentis pendant les pompes.",
+  linesHunt: "Ce qu'il crie quand tu tardes à trouver l'objet. Écris {objet} : il dira l'objet demandé (ex. « une tasse »).",
+  linesMath: "Ce qu'il dit quand tu te trompes de calcul." };
+// Une réplique au hasard de la mission en cours, {objet} remplacé
+function coachLine(key) {
+  const own = (cfg[key] ?? '').split('\n').map(l => l.trim()).filter(Boolean);
+  const l = pick(own.length ? own : DEFAULTS[key].split('\n'));
+  return l.replaceAll('{objet}', target ? target.fr : "l'objet");
+}
+/* ---------- PERSONNALISE : missions calcul et chasse à l'objet ---------- */
+const MATH = { count: 5, min: 12, max: 89 };     // 5 calculs justes, nombres de 12 à 89
+const HUNT = { count: 2, holdFrames: 12 };       // 2 objets à trouver, montrés ~0,5 s chacun
+// Objets reconnus par le détecteur (liste COCO). Les clés n'existent pas dans cette liste.
+const OBJECTS = [
+  { id: 'cup', fr: 'une tasse ou un mug' }, { id: 'fork', fr: 'une fourchette' },
+  { id: 'spoon', fr: 'une cuillère' },      { id: 'bowl', fr: 'un bol' },
+  { id: 'bottle', fr: 'une bouteille' },     { id: 'book', fr: 'un livre' },
+  { id: 'toothbrush', fr: 'ta brosse à dents' }, { id: 'remote', fr: 'une télécommande' },
+  { id: 'banana', fr: 'une banane' },        { id: 'apple', fr: 'une pomme' },
+];
+const UNITS = { cam: 'pompes', nez: 'pompes', math: 'calculs justes', objet: 'objets trouvés' };
+const goal = () => cfg.mode === 'math' ? MATH.count : cfg.mode === 'objet' ? HUNT.count : cfg.reps;
+const CHEERS = ['Et de UN !', 'DEUX !', 'TROIS !', 'QUATRE !', 'CINQ !', 'SIX !', 'SEPT !', 'HUIT !', 'NEUF !', 'DIX !'];
+
+/* ---------- stockage ---------- */
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(KEY + k)) ?? d } catch { return d } };
+const save = (k, v) => localStorage.setItem(KEY + k, JSON.stringify(v));
+let cfg = { ...DEFAULTS, ...load('cfg', {}) };
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); // date locale
+const today = () => iso(new Date());
+
+/* ---------- série (streak) : le coach grandit si tu es régulier ---------- */
+function getDays() { return load('days', []) }               // liste des dates réussies
+function streak() {
+  const days = new Set(getDays()); let n = 0; const d = new Date();
+  if (!days.has(today())) d.setDate(d.getDate() - 1);       // la série tient jusqu'à ce soir
+  while (days.has(iso(d))) { n++; d.setDate(d.getDate() - 1) }
+  return n;
+}
+function missedYesterday() {
+  const days = getDays(); if (!days.length) return false;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  return !days.includes(today()) && !days.includes(iso(y));
+}
+
+/* ---------- le coach : un personnage SVG original ---------- */
+// squash = 0 (debout) → 1 (en bas). mood = 'happy' | 'sad' | 'yell'
+function coachSVG(squash = 0, mood = 'happy', size = 1) {
+  const sy = 1 - squash * 0.35, ty = squash * 35;
+  const mouth = mood === 'sad' ? '<path d="M78 128 q22 -14 44 0" stroke="#2b1a10" stroke-width="6" fill="none" stroke-linecap="round"/>'
+    : mood === 'yell' ? '<ellipse cx="100" cy="128" rx="16" ry="14" fill="#2b1a10"/>'
+    : '<path d="M78 120 q22 20 44 0" stroke="#2b1a10" stroke-width="6" fill="none" stroke-linecap="round"/>';
+  const brows = mood === 'yell' ? '<path d="M66 82 l22 8 M134 82 l-22 8" stroke="#2b1a10" stroke-width="6" stroke-linecap="round"/>'
+    : mood === 'sad' ? '<path d="M66 90 l22 -6 M134 90 l-22 -6" stroke="#2b1a10" stroke-width="6" stroke-linecap="round"/>' : '';
+  return `<svg viewBox="0 0 200 220" width="${160 * size}" height="${176 * size}">
+    <g transform="translate(0 ${ty}) translate(100 200) scale(1 ${sy}) translate(-100 -200)">
+      <path d="M100 30 q-6 -22 10 -28 q4 18 -10 28" fill="#5a7a5e"/>
+      <ellipse cx="100" cy="115" rx="78" ry="85" fill="#c4622d"/>
+      <ellipse cx="80" cy="80" rx="18" ry="10" fill="#fff" opacity=".25"/>
+      ${brows}
+      <circle cx="76" cy="104" r="9" fill="#2b1a10"/><circle cx="124" cy="104" r="9" fill="#2b1a10"/>
+      ${mouth}
+      <path d="M40 160 q-25 10 -30 35 M160 160 q25 10 30 35" stroke="#c4622d" stroke-width="14" stroke-linecap="round" fill="none"/>
+    </g></svg>`;
+}
+const coachSize = () => Math.min(1.4, 0.8 + streak() * 0.06);   // il grandit de jour en jour
+
+/* ---------- voix ---------- */
+function say(txt) {
+  if (cfg.voice !== '1' || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(txt); u.lang = 'fr-FR'; u.rate = 1.15; u.pitch = 1.3; u.volume = 1;
+  speechSynthesis.speak(u);
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+/* ---------- navigation ---------- */
+const $ = id => document.getElementById(id);
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  if (id === 'settings') fillSettings();
+  if (id === 'setup') $('missionUrl').textContent = location.origin + location.pathname + '?mission=1';
+}
+function goHome() { stopMission(); renderHome(); show('home') }
+
+function renderHome() {
+  $('ver').textContent = APP_VERSION;
+  const s = streak(), sad = missedYesterday();
+  $('streak').textContent = s; $('streakLabel').textContent = s > 1 ? 'jours' : 'jour';
+  $('coachWrap').innerHTML = coachSVG(sad ? 0.25 : 0, sad ? 'sad' : 'happy', coachSize());
+  $('homeBubble').textContent = sad
+    ? `${cfg.name} est resté sur le canapé hier. Il t'attend.`
+    : s ? `${cfg.name} est fier de toi. ${s} jour${s > 1 ? 's' : ''} d'affilée !` : `Salut, moi c'est ${cfg.name}. Demain matin, c'est pompes.`;
+  const days = new Set(getDays()); let html = '';
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i);
+    html += `<div class="dot ${days.has(iso(d)) ? 'full' : ''}"></div>` }
+  $('week').innerHTML = html;
+}
+
+/* ---------- réglages ---------- */
+let draftLines = {};                                    // répliques en cours d'édition, par mission
+function fillSettings() {
+  $('sName').value = cfg.name; $('sReps').value = cfg.reps; $('sMode').value = cfg.mode; $('sVoice').value = cfg.voice;
+  draftLines = { lines: cfg.lines, linesHunt: cfg.linesHunt, linesMath: cfg.linesMath };
+  showLines();
+}
+// La zone de répliques suit la mission choisie
+function showLines() {
+  const k = LINE_KEY[$('sMode').value]; $('sLines').dataset.k = k; $('sLines').value = draftLines[k];
+  $('sLinesHelp').textContent = LINE_HELP[k];
+}
+function keepLines() { draftLines[$('sLines').dataset.k] = $('sLines').value }
+function saveSettings() {
+  cfg = { name: $('sName').value.trim() || DEFAULTS.name, reps: Math.max(1, +$('sReps').value || 10),
+          mode: $('sMode').value, voice: $('sVoice').value };
+  keepLines(); Object.assign(cfg, draftLines);
+  save('cfg', cfg); goHome();
+}
+
+/* =====================================================================
+   LA MISSION : compter les pompes
+   ===================================================================== */
+let reps = 0, running = false, stream = null, landmarker = null, raf = 0, lastRepAt = 0, nagTimer = 0;
+
+async function startMission() {
+  reps = 0; running = true; lastRepAt = Date.now();
+  if (cfg.mode === 'math') return startMath();
+  show('mission');
+  $('mission').classList.toggle('back', cfg.mode === 'objet');
+  $('mCount').textContent = cfg.mode === 'objet' ? `0/${goal()}` : '0';
+  $('mGoal').textContent = cfg.mode === 'objet' ? `${goal()} objets à me montrer pour arrêter ${cfg.name}` : `${cfg.reps} pompes pour arrêter ${cfg.name}`;
+  $('mCoach').innerHTML = coachSVG(0, 'yell');
+  if (cfg.mode !== 'objet') { const hello = pick(HELLO); $('mBubble').textContent = hello; say(hello) }
+  nagTimer = setInterval(nag, 1000);
+  if (cfg.mode === 'nez') return startNose();
+  try { cfg.mode === 'objet' ? await startHunt() : await startCamera() }
+  catch (e) { console.warn(e); camError(e) }
+}
+
+// Si tu t'arrêtes plus de 6 s, le coach te relance
+function nag() {
+  if (!running) return;
+  if (Date.now() - lastRepAt > (cfg.mode === 'objet' ? 15000 : 6000)) {
+    const l = coachLine(LINE_KEY[cfg.mode]);
+    $('mBubble').textContent = l; $('mCoach').innerHTML = coachSVG(0, 'sad'); say(l); lastRepAt = Date.now();
+  }
+}
+
+function countRep() {
+  if (!running) return;
+  reps++; lastRepAt = Date.now();
+  $('mCount').textContent = reps;
+  const c = CHEERS[reps - 1] || `${reps} !`;
+  $('mBubble').textContent = c; say(c);
+  if (navigator.vibrate) navigator.vibrate(60);
+  if (reps >= goal()) finish();
+}
+
+/* --- mode 1 : nez sur l'écran (zéro IA, marche partout) --- */
+function startNose() {
+  $('cam').style.display = 'none'; $('skel').style.display = 'none'; $('mStatus').textContent = '';
+  $('mHint').textContent = "Téléphone au sol, sous ton visage. Touche l'écran avec le nez à chaque pompe.";
+  let last = 0;
+  $('tapZone').onpointerdown = () => { if (Date.now() - last < 500) return; last = Date.now();
+    $('mCoach').innerHTML = coachSVG(1, 'yell'); setTimeout(() => running && ($('mCoach').innerHTML = coachSVG(0, 'yell')), 250); countRep() };
+}
+
+/* --- mode 2 : caméra + détection du corps (MediaPipe Pose, tout reste sur le téléphone) --- */
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+
+async function makeLandmarker(delegate) {
+  const { PoseLandmarker, FilesetResolver } = await import(MP);
+  const vision = await FilesetResolver.forVisionTasks(MP + '/wasm');
+  return PoseLandmarker.createFromOptions(vision, {
+    baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numPoses: 1,
+    minPoseDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+}
+
+async function startCamera() {
+  $('mErr').classList.remove('on');
+  $('mStatus').textContent = 'Démarrage de la caméra…'; $('mStatus').className = '';
+  $('mHint').textContent = 'Pose le téléphone au sol, à 1,5 m, face à toi. On doit voir tes épaules, coudes et mains.';
+  const cam = $('cam'); cam.style.display = 'block'; $('skel').style.display = 'block';
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('nocam');
+  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+  cam.srcObject = stream; await cam.play();
+  if (!landmarker) {
+    $('mStatus').textContent = 'Chargement du détecteur (1re fois : ~10 s)…';
+    try { landmarker = await makeLandmarker('GPU') }
+    catch (e) { console.warn('GPU indispo, passage CPU', e); landmarker = await makeLandmarker('CPU') }
+  }
+  $('tapZone').onpointerdown = null;
+  calib = { frames: 0 }; phase = 'up'; lo = 1; hi = 0; lastSeen = 0;
+  loop();
+}
+
+function camError(e) {
+  stopMission(); show('mission');
+  const n = e && (e.name || e.message);
+  $('mErrTxt').textContent =
+    n === 'NotAllowedError' ? "Tu as refusé l'accès à la caméra. Sur iPhone : Réglages > Safari > Caméra > Autoriser, puis réessaie."
+    : n === 'nocam' ? "Ce navigateur ne donne pas accès à la caméra. Ouvre l'app dans Safari (iPhone) ou Chrome (Android), en https."
+    : n === 'NotReadableError' ? "La caméra est déjà utilisée par une autre app. Ferme-la et réessaie."
+    : "Le détecteur de mouvements n'a pas pu se charger. Vérifie ta connexion (il faut internet la 1re fois) et réessaie.";
+  $('mErr').classList.add('on');
+}
+function useNose() { $('mErr').classList.remove('on'); running = true; lastRepAt = Date.now(); nagTimer = setInterval(nag, 1000); startNose() }
+
+// Angle au coude (épaule-coude-poignet), en degrés
+function angle(a, b, c) {
+  const ab = Math.atan2(a.y - b.y, a.x - b.x), cb = Math.atan2(c.y - b.y, c.x - b.x);
+  let d = Math.abs(ab - cb) * 180 / Math.PI; return d > 180 ? 360 - d : d;
+}
+
+/* Squelette dessiné sur la vidéo : tu VOIS que l'app suit tes bras */
+function drawSkeleton(p, ok) {
+  const c = $('skel'), v = $('cam'), ctx = c.getContext('2d');
+  c.width = c.clientWidth; c.height = c.clientHeight; ctx.clearRect(0, 0, c.width, c.height);
+  if (!p) return;
+  // même cadrage que la vidéo (object-fit: cover)
+  const s = Math.max(c.width / v.videoWidth, c.height / v.videoHeight);
+  const ox = (c.width - v.videoWidth * s) / 2, oy = (c.height - v.videoHeight * s) / 2;
+  const P = i => [ox + p[i].x * v.videoWidth * s, oy + p[i].y * v.videoHeight * s];
+  ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.strokeStyle = ok ? '#7fd18b' : '#ffb27a';
+  for (const [a, b] of [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24]]) {
+    if ((p[a].visibility ?? 1) < 0.3 || (p[b].visibility ?? 1) < 0.3) continue;
+    const A = P(a), B = P(b); ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.stroke();
+  }
+  ctx.fillStyle = '#fff';
+  for (const i of [0, 11, 12, 13, 14, 15, 16]) { if ((p[i].visibility ?? 1) < 0.3) continue; const [x, y] = P(i); ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill() }
+}
+
+/* COMPTAGE — deux signaux, on prend le plus fiable :
+   1. un bras bien visible (téléphone de profil) → angle du coude : 160° bras tendus, ~90° en bas
+   2. sinon (téléphone de face) → hauteur + largeur des épaules : quand tu descends vers le téléphone,
+      tes épaules baissent à l'écran et grossissent. On calibre en continu le min et le max.
+   Une pompe = descendre au-delà de 70 % de l'amplitude PUIS remonter sous 30 %. */
+let phase = 'up', lo = 1, hi = 0, calib = { frames: 0 }, lastSeen = 0, lastVideoTime = -1;
+const DEBUG = new URLSearchParams(location.search).has('debug');   // ?debug=1 affiche les chiffres
+function loop() {
+  if (!running || !landmarker) return;
+  const cam = $('cam');
+  if (cam.readyState >= 2 && cam.currentTime !== lastVideoTime) {
+    lastVideoTime = cam.currentTime;
+    const r = landmarker.detectForVideo(cam, performance.now());
+    const p = r.landmarks && r.landmarks[0];
+    const body = p && Math.min(p[11].visibility ?? 0, p[12].visibility ?? 0) > 0.5;   // 2 épaules visibles
+    drawSkeleton(p, body);
+    if (body) {
+      lastSeen = Date.now();
+      const L = [p[11], p[13], p[15]], R = [p[12], p[14], p[16]];
+      const vis = t => Math.min(...t.map(k => k.visibility ?? 0));
+      const side = vis(L) > vis(R) ? L : R;
+      let down, src;
+      if (vis(side) > 0.7) {
+        const a = angle(...side); down = Math.min(1, Math.max(0, (160 - a) / 65)); src = `coude ${a.toFixed(0)}°`;
+      } else {
+        const w = Math.hypot(p[11].x - p[12].x, p[11].y - p[12].y);
+        const sig = w + (p[11].y + p[12].y) / 2;            // grandit quand tu descends
+        lo = Math.min(lo + (sig - lo) * 0.002, sig); hi = Math.max(hi + (sig - hi) * 0.002, sig);
+        down = hi - lo > 0.06 ? (sig - lo) / (hi - lo) : 0; src = `épaules ${(hi - lo).toFixed(2)}`;
+      }
+      if (calib.frames < 15) { calib.frames++; $('mStatus').textContent = 'Corps détecté, mets-toi en position haute…' }
+      else {
+        $('mStatus').textContent = phase === 'up' ? 'Je te vois ✓ Descends !' : 'Je te vois ✓ Remonte !'; $('mStatus').className = 'ok';
+        if (phase === 'up' && down > 0.7) phase = 'down';
+        else if (phase === 'down' && down < 0.3) { phase = 'up'; countRep() }
+      }
+      $('mCoach').innerHTML = coachSVG(down, 'yell');               // le coach t'imite
+      $('mDebug').textContent = DEBUG ? `${src} · descente ${(down * 100).toFixed(0)} %` : '';
+    } else if (Date.now() - lastSeen > 800) {
+      $('mStatus').textContent = 'Je ne te vois pas : recule, épaules et bras dans le cadre'; $('mStatus').className = '';
+    }
+  }
+  raf = requestAnimationFrame(loop);
+}
+
+/* =====================================================================
+   MISSION CALCUL MENTAL (sans caméra)
+   ===================================================================== */
+let qAnswer = 0, qInput = '';
+function newQuestion() {
+  const r = () => MATH.min + Math.floor(Math.random() * (MATH.max - MATH.min + 1));
+  let a = r(), b = r(); const plus = Math.random() < 0.5;
+  if (!plus && b > a) [a, b] = [b, a];                    // pas de résultat négatif
+  qAnswer = plus ? a + b : a - b; qInput = '';
+  $('qText').textContent = `${a} ${plus ? '+' : '−'} ${b}`; $('qAns').textContent = '';
+  $('qCount').textContent = `${reps}/${MATH.count}`;
+}
+function startMath() {
+  show('math'); running = true; lastRepAt = Date.now();
+  $('qCoach').innerHTML = coachSVG(0, 'yell', 0.6);
+  const hello = 'Pas de pompes ? Alors ton cerveau va bosser !'; $('qBubble').textContent = hello; say(hello);
+  $('keys').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, 'OK']
+    .map(k => `<button class="${k === 'OK' ? 'ok' : ''}" data-k="${k}">${k}</button>`).join('');
+  $('keys').onclick = e => { const k = e.target.dataset.k; if (k !== undefined) key(k) };
+  newQuestion();
+}
+function key(k) {
+  if (!running) return;
+  if (k === '⌫') qInput = qInput.slice(0, -1);
+  else if (k === 'OK') return check();
+  else if (qInput.length < 4) qInput += k;
+  $('qAns').textContent = qInput;
+}
+function check() {
+  if (qInput === '') return;
+  if (+qInput === qAnswer) {
+    reps++; const c = reps < MATH.count ? pick(['Juste !', 'Bien vu !', 'Ça se réveille !']) : 'Parfait !';
+    $('qBubble').textContent = c; say(c); $('qCoach').innerHTML = coachSVG(0, 'happy', 0.6);
+    if (navigator.vibrate) navigator.vibrate(60);
+    if (reps >= MATH.count) return finish();
+    newQuestion();
+  } else {
+    const l = `${coachLine('linesMath')} C'était ${qAnswer}.`;
+    $('qBubble').textContent = l; say(l); $('qCoach').innerHTML = coachSVG(0, 'sad', 0.6);
+    $('qAns').classList.add('shake'); setTimeout(() => $('qAns').classList.remove('shake'), 400);
+    if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+    newQuestion();                                         // nouveau calcul : pas de devinette
+  }
+}
+
+/* =====================================================================
+   MISSION CHASSE À L'OBJET (caméra arrière + détecteur d'objets)
+   ===================================================================== */
+let detector = null, target = null, seen = 0, found = [];
+const OBJ_MODEL = 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
+async function makeDetector(delegate) {
+  const { ObjectDetector, FilesetResolver } = await import(MP);
+  const vision = await FilesetResolver.forVisionTasks(MP + '/wasm');
+  return ObjectDetector.createFromOptions(vision, {
+    baseOptions: { modelAssetPath: OBJ_MODEL, delegate }, runningMode: 'VIDEO', scoreThreshold: 0.4, maxResults: 5 });
+}
+function nextTarget() {
+  const left = OBJECTS.filter(o => !found.includes(o.id));
+  target = pick(left); seen = 0;
+  const t = `Va me chercher ${target.fr} !`;
+  $('mBubble').textContent = t; say(t); $('mStatus').textContent = `Montre-moi : ${target.fr}`; $('mStatus').className = '';
+}
+async function startHunt() {
+  $('mErr').classList.remove('on');
+  $('mStatus').textContent = 'Démarrage de la caméra…'; $('mStatus').className = '';
+  $('mHint').textContent = "Lève-toi, trouve l'objet dans la maison et montre-le bien à la caméra.";
+  const cam = $('cam'); cam.style.display = 'block'; $('skel').style.display = 'block';
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('nocam');
+  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+  cam.srcObject = stream; await cam.play();
+  if (!detector) {
+    $('mStatus').textContent = 'Chargement du détecteur (1re fois : ~10 s)…';
+    try { detector = await makeDetector('GPU') } catch (e) { console.warn('GPU indispo, passage CPU', e); detector = await makeDetector('CPU') }
+  }
+  found = []; $('tapZone').onpointerdown = null;
+  nextTarget(); huntLoop();
+}
+function drawBoxes(dets) {
+  const c = $('skel'), v = $('cam'), ctx = c.getContext('2d');
+  c.width = c.clientWidth; c.height = c.clientHeight; ctx.clearRect(0, 0, c.width, c.height);
+  const s = Math.max(c.width / v.videoWidth, c.height / v.videoHeight);
+  const ox = (c.width - v.videoWidth * s) / 2, oy = (c.height - v.videoHeight * s) / 2;
+  ctx.lineWidth = 5; ctx.font = '600 16px Outfit';
+  for (const d of dets) {
+    const b = d.boundingBox, cat = d.categories[0], ok = cat.categoryName === target?.id;
+    ctx.strokeStyle = ok ? '#7fd18b' : 'rgba(255,255,255,.6)';
+    ctx.strokeRect(ox + b.originX * s, oy + b.originY * s, b.width * s, b.height * s);
+    if (DEBUG || ok) { ctx.fillStyle = ctx.strokeStyle; ctx.fillText(`${ok ? '✓ ' : ''}${cat.categoryName} ${(cat.score * 100).toFixed(0)}%`, ox + b.originX * s + 6, oy + b.originY * s + 20) }
+  }
+}
+function huntLoop() {
+  if (!running || !detector) return;
+  const cam = $('cam');
+  if (cam.readyState >= 2 && cam.currentTime !== lastVideoTime) {
+    lastVideoTime = cam.currentTime;
+    const dets = detector.detectForVideo(cam, performance.now()).detections || [];
+    drawBoxes(dets);
+    const hit = dets.some(d => d.categories[0].categoryName === target.id && d.categories[0].score > 0.5);
+    seen = hit ? seen + 1 : Math.max(0, seen - 1);
+    if (hit) { $('mStatus').textContent = `Je vois ${target.fr}… garde-le !`; $('mStatus').className = 'ok' }
+    $('mDebug').textContent = DEBUG ? `${dets.map(d => d.categories[0].categoryName).join(', ') || 'rien'} · ${seen}/${HUNT.holdFrames}` : '';
+    if (seen >= HUNT.holdFrames) {
+      found.push(target.id); reps++; lastRepAt = Date.now();
+      $('mCount').textContent = `${reps}/${HUNT.count}`;
+      if (navigator.vibrate) navigator.vibrate(60);
+      if (reps >= HUNT.count) { say('Trouvé ! Mission terminée.'); return finish() }
+      say('Trouvé !'); setTimeout(nextTarget, 900); seen = -30;        // petite pause avant le suivant
+    }
+  }
+  raf = requestAnimationFrame(huntLoop);
+}
+
+function stopMission() {
+  running = false; cancelAnimationFrame(raf); clearInterval(nagTimer); $('mission').classList.remove('back');
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null }
+  $('tapZone').onpointerdown = null; phase = 'up'; lo = 1; hi = 0;
+  const c = $('skel'); c.getContext('2d').clearRect(0, 0, c.width, c.height); $('mStatus').textContent = ''; $('mDebug').textContent = '';
+}
+
+function finish() {
+  stopMission();
+  const days = new Set(getDays()); days.add(today()); save('days', [...days].sort().slice(-400));
+  const h = new Date().toTimeString().slice(0, 5);
+  const fin = `${cfg.name} est fier de toi !`; say(fin);
+  $('doneCoach').innerHTML = coachSVG(0, 'happy', coachSize());
+  $('doneReps').textContent = reps;
+  $('doneTxt').textContent = `${UNITS[cfg.mode]} à ${h}. Série : ${streak()} jour${streak() > 1 ? 's' : ''}.`;
+  save('last', { reps, h });
+  show('done');
+}
+
+async function share() {
+  const l = load('last', { reps, h: '' });
+  const txt = `${l.reps} ${UNITS[cfg.mode]} à ${l.h} pour arrêter mon réveil. Série : ${streak()} jours avec ${cfg.name}. Tu tiens combien de matins ?`;
+  const url = location.origin + location.pathname;
+  if (navigator.share) { try { await navigator.share({ text: txt, url }) } catch {} }
+  else { await navigator.clipboard.writeText(txt + ' ' + url); alert('Copié !') }
+}
+async function copyUrl() { await navigator.clipboard.writeText($('missionUrl').textContent); $('missionUrl').textContent += '  ✓ copié' }
+
+/* boutons appelés depuis le HTML */
+if (DEBUG) window.__debout = { setLandmarker: l => { landmarker = l }, setDetector: d => { detector = d } };   // pour les tests
+Object.assign(window, { useNose, startMission, show, goHome, saveSettings, share, copyUrl });
+
+/* ---------- démarrage ---------- */
+$('sMode').onchange = showLines; $('sLines').oninput = keepLines;
+renderHome();
+if (new URLSearchParams(location.search).has('mission')) {
+  // Ouvert par le raccourci du réveil : un tap est requis pour autoriser son et caméra
+  $('homeBubble').textContent = `${cfg.name} : DEBOUT ! Touche le bouton orange.`;
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
