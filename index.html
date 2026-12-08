@@ -498,7 +498,7 @@ function telecharger() {
    DEBOUT ! — réveil à mission. HTML unique + JS vanilla + localStorage.
    Les lignes marquées « PERSONNALISE » sont celles que les étudiants modifient.
    ===================================================================== */
-const APP_VERSION = 'v1.0';
+const APP_VERSION = 'v1.0.2';
 const KEY = 'debout_v1_';                      // préfixe des clés localStorage (ne pas changer : données existantes)
 
 /* ---------- PERSONNALISE : réglages par défaut du coach ---------- */
@@ -602,11 +602,14 @@ function theme(choix) {
 }
 function paintTheme() {
   const dark = isDark();
+  COUL = null;
   $('themeColor').content = dark ? '#111111' : '#ffffff';
   $('themeBtn').innerHTML = dark ? SUN : MOON; $('themeBtn').setAttribute('aria-label', dark ? 'Passer en mode clair' : 'Passer en mode sombre');
 }
 function toggleTheme() { theme(isDark() ? 'clair' : 'sombre'); renderHome() }
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let COUL = null;                                   // couleurs du thème, relues seulement quand le thème change
+const couleurs = () => COUL || (COUL = { fg: cssVar('--fg'), bg: cssVar('--bg') });
 
 /* ---------- voix ---------- */
 function say(txt) {
@@ -692,9 +695,9 @@ function segBar(el, n, total) {
     : Array.from({ length: total }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
 }
 const insec = t => String(t).replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');   // pas de « ! » seul en début de ligne
-function bubble(txt) { txt = insec(txt); $('mBubble').textContent = txt; $('mBubble').classList.toggle('long', txt.length > 14) }
-function status(txt) { txt = insec(txt); const s = $('mStatus'); s.textContent = txt; s.classList.toggle('small', txt.length > 12) }
-function vu(on) { $('mission').classList.toggle('ok', on) }   // plein = je te vois / trouvé
+function bubble(txt) { txt = insec(txt); if ($('mBubble').textContent === txt) return; $('mBubble').textContent = txt; $('mBubble').classList.toggle('long', txt.length > 14) }
+function status(txt) { txt = insec(txt); const s = $('mStatus'); if (s.textContent === txt) return; s.textContent = txt; s.classList.toggle('small', txt.length > 12) }
+function vu(on) { const m = $('mission'); if (m.classList.contains('ok') !== on) m.classList.toggle('ok', on) }   // plein = je te vois / trouvé
 function setCount(n) { $('mCount').textContent = n; $('mCount').classList.toggle('trois', String(n).length > 2) }
 
 /* --- le coach qui saute pendant les pompes (code/coach.js) --- */
@@ -807,12 +810,38 @@ async function startCamera() {
   cam.srcObject = stream; await cam.play();
   if (!landmarker) {
     status('Chargement…');
-    try { landmarker = await makeLandmarker('GPU') }
-    catch (e) { console.warn('GPU indispo, passage CPU', e); landmarker = await makeLandmarker('CPU') }
+    try { landmarker = await makeLandmarker(surCPU ? 'CPU' : 'GPU') }
+    catch (e) { console.warn('GPU indispo, passage CPU', e); surCPU = true; landmarker = await makeLandmarker('CPU') }
   }
   $('tapZone').onpointerdown = null;
-  calib = { frames: 0 }; phase = 'up'; lo = 1; hi = 0; lastSeen = 0; pic = 0;
+  calib = { frames: 0 }; phase = 'up'; lo = 1; hi = 0; lastSeen = 0; pic = 0; prochaine = 0; mesures = [];
   loop();
+}
+
+/* Le téléphone doit respirer : après une détection lente, on lui laisse au moins autant de temps libre
+   pour l'écran et les boutons. Si la carte graphique est trop lente, on passe sur le processeur. */
+let prochaine = 0, mesures = [];
+function respire(ms) {
+  prochaine = performance.now() + Math.max(30, ms);
+  if (surCPU || mesures.length >= 20) return;
+  mesures.push(ms);
+  if (mesures.length === 20 && mesures.reduce((a, b) => a + b) / 20 > 60) passerCPU();
+}
+async function passerCPU() {
+  surCPU = true;
+  try { const l = await makeLandmarker('CPU'); if (!running) return l.close(); const old = landmarker; landmarker = l; try { old?.close() } catch {} }
+  catch (e) { console.warn('CPU indispo', e) }
+}
+
+// Si le détecteur plante en cours de route (souvent la carte graphique sur iPhone), on le recrée sur le processeur.
+let surCPU = false;
+async function secoursCPU(e) {
+  console.warn('Détecteur en panne', e);
+  try { landmarker?.close() } catch {}
+  landmarker = null;
+  if (surCPU || !running) return camError(e);
+  surCPU = true; status('Chargement…');
+  try { landmarker = await makeLandmarker('CPU'); if (running) loop() } catch (e2) { camError(e2) }
 }
 
 function camError(e) {
@@ -838,16 +867,18 @@ function angle(a, b, c) {
   let d = Math.abs(ab - cb) * 180 / Math.PI; return d > 180 ? 360 - d : d;
 }
 
+function tailleCanvas(c) { const w = c.clientWidth, h = c.clientHeight; if (c.width !== w || c.height !== h) { c.width = w; c.height = h } }
+
 /* Squelette dessiné sur la vidéo : tu VOIS que l'app suit tes bras */
 function drawSkeleton(p, ok) {
   const c = $('skel'), v = $('cam'), ctx = c.getContext('2d');
-  c.width = c.clientWidth; c.height = c.clientHeight; ctx.clearRect(0, 0, c.width, c.height);
+  tailleCanvas(c); ctx.clearRect(0, 0, c.width, c.height);
   if (!p) return;
   // même cadrage que la vidéo (object-fit: cover)
   const s = Math.max(c.width / v.videoWidth, c.height / v.videoHeight);
   const ox = (c.width - v.videoWidth * s) / 2, oy = (c.height - v.videoHeight * s) / 2;
   const P = i => [ox + p[i].x * v.videoWidth * s, oy + p[i].y * v.videoHeight * s];
-  const fg = cssVar('--fg'), bg = cssVar('--bg');
+  const { fg, bg } = couleurs();
   ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.strokeStyle = fg; ctx.setLineDash(ok ? [] : [10, 10]);
   for (const [a, b] of [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24]]) {
     if ((p[a].visibility ?? 1) < 0.3 || (p[b].visibility ?? 1) < 0.3) continue;
@@ -867,9 +898,12 @@ const DEBUG = new URLSearchParams(location.search).has('debug');   // ?debug=1 a
 function loop() {
   if (!running || !landmarker) return;
   const cam = $('cam');
-  if (cam.readyState >= 2 && cam.currentTime !== lastVideoTime) {
+  if (cam.readyState >= 2 && cam.currentTime !== lastVideoTime && performance.now() >= prochaine) {
     lastVideoTime = cam.currentTime;
-    const r = landmarker.detectForVideo(cam, performance.now());
+    let r; const t0 = performance.now();
+    try { r = landmarker.detectForVideo(cam, t0) }
+    catch (e) { return secoursCPU(e) }                    // le détecteur a planté : on repart sur le processeur
+    respire(performance.now() - t0);
     const p = r.landmarks && r.landmarks[0];
     const body = p && Math.min(p[11].visibility ?? 0, p[12].visibility ?? 0) > 0.5;   // 2 épaules visibles
     drawSkeleton(p, body);
@@ -897,7 +931,7 @@ function loop() {
         // pompe pas assez basse (ne compte pas, n'enlève rien) : le coach râle
         else if (phase === 'up' && down < 0.15) { if (pic > 0.3 && pic < 0.7) { bubble('Plus bas !'); saut.raler() } pic = 0 }
       }
-      $('mDebug').textContent = DEBUG ? `${src} · descente ${(down * 100).toFixed(0)} %` : '';
+      if (DEBUG) $('mDebug').textContent = `${src} · descente ${(down * 100).toFixed(0)} %`;
     } else if (Date.now() - lastSeen > 800) {
       vu(false); status('Recule !'); descente = 0;
       if ($('mBubble').textContent !== "T'es où ?") bubble("T'es où ?");
@@ -991,10 +1025,10 @@ async function startHunt() {
 }
 function drawBoxes(dets) {
   const c = $('skel'), v = $('cam'), ctx = c.getContext('2d');
-  c.width = c.clientWidth; c.height = c.clientHeight; ctx.clearRect(0, 0, c.width, c.height);
+  tailleCanvas(c); ctx.clearRect(0, 0, c.width, c.height);
   const s = Math.max(c.width / v.videoWidth, c.height / v.videoHeight);
   const ox = (c.width - v.videoWidth * s) / 2, oy = (c.height - v.videoHeight * s) / 2;
-  const fg = cssVar('--fg'), bg = cssVar('--bg');
+  const { fg, bg } = couleurs();
   for (const d of dets) {
     const b = d.boundingBox, cat = d.categories[0], ok = cat.categoryName === target?.id;
     const x = ox + b.originX * s, y = oy + b.originY * s, w = b.width * s, h = b.height * s;
@@ -1011,9 +1045,11 @@ function drawBoxes(dets) {
 function huntLoop() {
   if (!running || !detector) return;
   const cam = $('cam');
-  if (cam.readyState >= 2 && cam.currentTime !== lastVideoTime) {
+  if (cam.readyState >= 2 && cam.currentTime !== lastVideoTime && performance.now() >= prochaine) {
     lastVideoTime = cam.currentTime;
-    const dets = detector.detectForVideo(cam, performance.now()).detections || [];
+    let dets; const t0 = performance.now();
+    try { dets = detector.detectForVideo(cam, t0).detections || []; prochaine = performance.now() + Math.max(30, performance.now() - t0) }
+    catch (e) { console.warn('Détecteur en panne', e); try { detector.close() } catch {} detector = null; return camError(e) }
     drawBoxes(dets);
     const hit = dets.some(d => d.categories[0].categoryName === target.id && d.categories[0].score > 0.5);
     seen = hit ? seen + 1 : Math.max(0, seen - 1);
