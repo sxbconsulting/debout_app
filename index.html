@@ -120,6 +120,7 @@
   /* ===== MISSION ACCOMPLIE ===== */
   #done{align-items:stretch;text-align:center}
   #doneReps{font-size:150px;font-weight:900;line-height:120px;letter-spacing:-4px}
+  #done.serre{gap:10px} #done.serre #doneReps{font-size:96px;line-height:80px}
   #doneTxt{font-size:26px;font-weight:700}
 
   /* ===== RÉGLAGES, RÉVEIL ===== */
@@ -240,7 +241,8 @@
     <div style="font-size:22px;font-weight:700" id="doneStreak"></div>
     <div class="week" id="doneWeek"></div>
   </div>
-  <button class="btn" onclick="partager()">Partager ma victoire</button>
+  <button class="btn" id="coupeSecours" onclick="couperSecours()" style="display:none">Couper le réveil de secours</button>
+  <button class="btn" id="shareBtn" onclick="partager()">Partager ma victoire</button>
   <button class="link" onclick="goHome()">Retour</button>
 </section>
 
@@ -250,9 +252,13 @@
   <div class="tabs"><button id="tabIos" class="on" onclick="setTab('ios')">iPhone</button><button id="tabAnd" onclick="setTab('and')">Android</button></div>
   <div class="card dash"><b style="font-size:17px">D'abord, installe l'app</b><div id="installTxt" style="font-size:17px;font-weight:500;margin-top:2px"></div></div>
   <div id="steps" style="display:flex;flex-direction:column;gap:12px"></div>
-  <div style="flex:1"></div>
   <p id="missionUrl"></p>
   <button class="btn" onclick="copyUrl()" id="copyBtn">Copier le lien</button>
+  <div id="secours" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+    <div class="bar"><b style="font-size:20px">Réveil de secours</b><button class="toggle" role="switch" id="sSecours" onclick="flip(this);setSecours()"><span></span></button></div>
+    <p style="font-size:16px;font-weight:500;margin:-4px 0 0">Si tu te recouches, un 2<sup>e</sup> réveil sonne 10 min plus tard. La mission réussie le coupe.</p>
+    <div id="stepsSecours" style="display:flex;flex-direction:column;gap:12px"></div>
+  </div>
 </section>
 
 <!-- ================= MON COACH ================= -->
@@ -498,7 +504,7 @@ function telecharger() {
    DEBOUT ! — réveil à mission. HTML unique + JS vanilla + localStorage.
    Les lignes marquées « PERSONNALISE » sont celles que les étudiants modifient.
    ===================================================================== */
-const APP_VERSION = 'v1.0.3';
+const APP_VERSION = 'v1.1';
 const KEY = 'debout_v1_';                      // préfixe des clés localStorage (ne pas changer : données existantes)
 
 /* ---------- PERSONNALISE : réglages par défaut du coach ---------- */
@@ -628,7 +634,7 @@ function show(id) {
   if (id === 'setup') { $('missionUrl').textContent = location.origin + location.pathname + '?mission=1'; setTab(/android/i.test(navigator.userAgent) ? 'and' : 'ios') }
   window.scrollTo(0, 0);
 }
-function goHome() { stopMission(); renderHome(); show('home') }
+function goHome() { stopMission(); alarmeFin(); renderHome(); show('home') }
 
 function renderHome() {
   $('ver').textContent = APP_VERSION;
@@ -667,7 +673,7 @@ function keepLines() { if ($('sLines').dataset.k) draftLines[$('sLines').dataset
 function stepReps(d) { draftReps = Math.min(100, Math.max(1, draftReps + d)); $('sReps').textContent = draftReps }
 function saveSettings() {
   keepLines();
-  cfg = { name: $('sName').value.trim() || DEFAULTS.name, reps: draftReps, mode: draftMode,
+  cfg = { ...cfg, name: $('sName').value.trim() || DEFAULTS.name, reps: draftReps, mode: draftMode,
           voice: $('sVoice').getAttribute('aria-checked') === 'true' ? '1' : '0', ...draftLines };
   save('cfg', cfg); theme($('sDark').getAttribute('aria-checked') === 'true' ? 'sombre' : 'clair'); goHome();
 }
@@ -678,10 +684,24 @@ const SETUP = {
          steps: ['Raccourcis, onglet Automatisation, « + »', 'Choisis « Alarme », puis « Est arrêtée »', 'Coche « Exécuter immédiatement »', 'Action « Ouvrir les URL », colle le lien ci-dessous'] },
   and: { install: "Menu Chrome, « Installer l'application »",
          steps: ['Samsung : Modes et routines', 'Condition « Alarme fermée »', 'Action « Ouvrir une app ou un lien »', 'Colle le lien ci-dessous'] } };
+// Réveil de secours (iPhone) : PERSONNALISE le nom du réveil et du raccourci si tu veux
+const SECOURS = { reveil: 'Debout secours', raccourci: 'Debout OK',
+  steps: ['Horloge : crée un réveil « Debout secours », 10 min après ton réveil, tous les jours',
+          'Dans l\'automatisation ci-dessus, ajoute en premier l\'action Horloge « Activer/désactiver l\'alarme » : Debout secours, Activer',
+          'Raccourcis, « + » : un raccourci nommé « Debout OK », action « Activer/désactiver l\'alarme » : Debout secours, Désactiver'] };
+const estIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function setSecours() { cfg = { ...cfg, secours: $('sSecours').getAttribute('aria-checked') === 'true' }; save('cfg', cfg) }
+function couperSecours() {
+  location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(SECOURS.raccourci);
+  $('coupeSecours').textContent = 'Réveil de secours coupé ✓';
+}
 function setTab(t) {
   $('tabIos').classList.toggle('on', t === 'ios'); $('tabAnd').classList.toggle('on', t === 'and');
   $('installTxt').textContent = SETUP[t].install;
   $('steps').innerHTML = SETUP[t].steps.map((s, i) => `<div class="card step"><b>${i + 1}</b><span>${s}</span></div>`).join('');
+  $('secours').style.display = t === 'ios' ? 'flex' : 'none';
+  $('sSecours').setAttribute('aria-checked', !!cfg.secours);
+  $('stepsSecours').innerHTML = SECOURS.steps.map((s, i) => `<div class="card dash step"><b>${String.fromCharCode(65 + i)}</b><span>${s}</span></div>`).join('');
 }
 
 /* =====================================================================
@@ -727,6 +747,7 @@ async function startMission(mode) {
   closeQuit(); stopMission();
   runMode = typeof mode === 'string' ? mode : cfg.mode;
   reps = 0; running = true; lastRepAt = Date.now();
+  alarmeDebut();                                       // dans le tap : le téléphone autorise le son
   if (runMode === 'math') return startMath();
   show('mission'); $('mErr').classList.remove('on');
   $('mission').classList.toggle('back', runMode === 'objet');
@@ -741,6 +762,39 @@ async function startMission(mode) {
   catch (e) { console.warn(e); if (running) camError(e) }
 }
 
+/* ---------- L'ALARME CONTINUE DANS L'APP ----------
+   Ouverte par le réveil (?mission=1), l'app reprend la sonnerie dès le tap sur « Lancer la mission ».
+   Elle se tait quand tu progresses, et resonne si tu t'arrêtes. Elle ne se coupe qu'à la fin de la mission. */
+const ALARME = { pause: { cam: 10000, nez: 10000, objet: 20000, math: 25000 } };   // PERSONNALISE : silence max sans progresser (ms)
+let depuisReveil = new URLSearchParams(location.search).has('mission'), actx = null, sireneOsc = null, alarmeTimer = 0, progres = 0;
+function sirene(on) {
+  if (on && !sireneOsc) {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';   // iPhone : sonne même en mode silencieux
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume();
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+      o.type = 'square'; o.connect(g); g.connect(actx.destination);
+      for (let i = 0; i < 600; i++) {                     // bip-bip-bip… pendant 5 min max (relancé ensuite)
+        const d = t + i * 0.5;
+        o.frequency.setValueAtTime(i % 2 ? 660 : 880, d);
+        g.gain.setValueAtTime(0.5, d); g.gain.setValueAtTime(0, d + 0.25);
+      }
+      o.start(t); o.stop(t + 300); o.onended = () => { if (sireneOsc === o) sireneOsc = null };
+      sireneOsc = o;
+    } catch (e) { console.warn('Son indisponible', e) }
+  } else if (!on && sireneOsc) { try { sireneOsc.stop() } catch {} sireneOsc = null }
+}
+function progresse() { progres = Date.now(); sirene(false) }
+function alarmeDebut() {
+  if (!depuisReveil) return;
+  if (!alarmeTimer) { progres = 0; alarmeTimer = setInterval(() => { if (Date.now() - progres > (ALARME.pause[runMode] || 10000)) sirene(true) }, 1000) }
+  if (!progres) sirene(true);
+}
+function alarmeFin() {
+  clearInterval(alarmeTimer); alarmeTimer = 0; sirene(false); depuisReveil = false;
+  if (location.search) history.replaceState(null, '', location.pathname);   // la prochaine mission ne sonnera pas
+}
+
 // Si tu t'arrêtes plus de 6 s, le coach te relance
 function nag() {
   if (!running || $('sheetBg').classList.contains('on')) return;
@@ -752,7 +806,7 @@ function nag() {
 
 function countRep() {
   if (!running) return;
-  reps++; lastRepAt = Date.now(); pic = 0;
+  reps++; lastRepAt = Date.now(); pic = 0; progresse();
   const last = reps >= goal();
   setCount(reps); segBar($('mBar'), reps, goal());
   const c = CHEERS[reps - 1] || `${reps} !`;
@@ -984,7 +1038,7 @@ function key(k) {
 function check() {
   if (qInput === '') return;
   if (+qInput === qAnswer) {
-    reps++; const c = reps < MATH.count ? 'Exact ! Au suivant.' : 'Parfait !';
+    reps++; progresse(); const c = reps < MATH.count ? 'Exact ! Au suivant.' : 'Parfait !';
     qBubble(c, 'content'); say(c); setAns(qInput, 'good');
     $('qCount').textContent = `${reps}/${MATH.count}`; segBar($('qBar'), reps, MATH.count);
     if (navigator.vibrate) navigator.vibrate(60);
@@ -1069,7 +1123,7 @@ function huntLoop() {
     else if (!hit && seen === 0 && $('mStatus').textContent !== 'Cherche !') { status('Cherche !'); vu(false); bubble('Plus vite !'); putCoach($('mCoach'), 'crie', 190, 120) }
     $('mDebug').textContent = DEBUG ? `${dets.map(d => d.categories[0].categoryName).join(', ') || 'rien'} · ${seen}/${HUNT.holdFrames}` : '';
     if (seen >= HUNT.holdFrames) {
-      found.push(target.id); reps++; lastRepAt = Date.now();
+      found.push(target.id); reps++; lastRepAt = Date.now(); progresse();
       $('mGoal').textContent = `${reps}/${HUNT.count}`;
       if (navigator.vibrate) navigator.vibrate(60);
       if (reps >= HUNT.count) { say('Trouvé ! Mission terminée.'); return finish() }
@@ -1092,7 +1146,7 @@ function stopMission() {
    MISSION ACCOMPLIE : série, niveaux, image de partage
    ===================================================================== */
 function finish() {
-  stopMission(); closeQuit();
+  stopMission(); closeQuit(); alarmeFin();
   const days = new Set(getDays()); days.add(today()); save('days', [...days].sort().slice(-400));
   // totaux (niveaux du coach) : +1 sur le type de mission réussi
   const t = getTotaux(), k = TOTAL_DE[runMode], avant = niveau(t[k]);
@@ -1102,12 +1156,16 @@ function finish() {
   const s = streak();
   say(apres > avant ? `Promu ${titre} !` : `${cfg.name} est fier de toi !`);
   $('doneTitle').textContent = apres > avant ? `Promu : ${titre}` : 'Mission accomplie';
-  putCoach($('doneCoach'), 'content', 300, 170);
   $('doneReps').textContent = reps;
   $('doneTxt').textContent = `${UNITS[runMode]} à ${h}`;
   $('doneStreak').textContent = `${s} jour${s > 1 ? 's' : ''} de suite`;
   $('doneWeek').innerHTML = weekHTML();
   save('last', { reps, h, mode: runMode });
+  const secours = !!cfg.secours && estIphone(), serre = secours && innerHeight < 760;   // 2 boutons sur petit écran : on resserre
+  $('done').classList.toggle('serre', serre);
+  putCoach($('doneCoach'), 'content', serre ? 200 : 300, serre ? 96 : 170);
+  $('coupeSecours').style.display = secours ? '' : 'none'; $('coupeSecours').textContent = 'Couper le réveil de secours';
+  $('shareBtn').classList.toggle('ghost', secours);
   show('done');
   // l'image se prépare tout de suite : le partage part dès le tap
   const o = coachOpts('content');
@@ -1121,8 +1179,8 @@ async function copyUrl() {
 }
 
 /* boutons appelés depuis le HTML */
-if (DEBUG) window.__debout = { setLandmarker: l => { landmarker = l }, setDetector: d => { detector = d }, finish, askQuit };   // pour les tests
-Object.assign(window, { useNose, startMission, show, goHome, saveSettings, partager, copyUrl, toggleTheme, askQuit, closeQuit, flip, stepReps, setTab });
+if (DEBUG) window.__debout = { setLandmarker: l => { landmarker = l }, setDetector: d => { detector = d }, finish, askQuit, sonne: () => !!sireneOsc };   // pour les tests
+Object.assign(window, { setSecours, couperSecours, useNose, startMission, show, goHome, saveSettings, partager, copyUrl, toggleTheme, askQuit, closeQuit, flip, stepReps, setTab });
 
 /* ---------- démarrage ---------- */
 document.querySelectorAll('#sMode .seg').forEach(b => b.onclick = () => setMode(b.dataset.m));
