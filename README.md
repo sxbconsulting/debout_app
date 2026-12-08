@@ -20,8 +20,10 @@ Rôle : **démo fil rouge de la masterclass « Créer une app avec Claude »**. 
 | Coach personnage qui crie, compte à voix haute, relance si tu t'arrêtes | Le différenciant de la vidéo : on ne s'entraîne pas avec un compteur |
 | Série de jours + coach qui grandit / boude si tu rates | La raison de revenir le lendemain |
 | Écran « Brancher sur mon réveil » (Raccourcis iPhone, Routines Android) | Contournement de la limite des webapps |
+| L'alarme continue dans l'app (ouverte par le réveil) : bips dès le tap, silence quand tu progresses, ça resonne si tu t'arrêtes | Sans ça, le réveil s'arrête avant l'app et on peut se recoucher |
+| Réveil de secours iPhone (option) : 2ᵉ réveil 10 min plus tard, coupé par le raccourci « Debout OK » à la fin de la mission | Parade la plus solide contre le recouchage, au prix de 2 raccourcis à créer |
 | Personnalisation (nom, répliques, nb de pompes, voix) | C'est l'exercice des étudiants |
-| Partage texte de la victoire | Graine de bouche-à-oreille |
+| Partage de la victoire (image story 1080×1920) | Graine de bouche-à-oreille |
 | PWA installable (manifest + service worker) | Demande explicite : webapp sur téléphone |
 
 | DEHORS | Motif |
@@ -37,10 +39,10 @@ Rôle : **démo fil rouge de la masterclass « Créer une app avec Claude »**. 
 
 ## Stack
 
-`index.html` unique (JS vanilla, localStorage) + `manifest.webmanifest` + `sw.js` + 3 icônes.
+`index.html` unique (JS vanilla, localStorage) + `manifest.webmanifest` + `sw.js` + icônes (`icone.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`).
 Les 2 petits fichiers en plus sont le minimum exigé par les téléphones pour « installer » une webapp.
 Détection du corps : MediaPipe Pose (Google) via CDN, l'image ne quitte jamais le téléphone.
-Design : système chaleureux (crème, terracotta, sauge · Playfair Display, Outfit, DM Mono).
+Design (v1.0) : noir et blanc, mode clair ou sombre au choix (bouton lune/soleil). Le coach s'appelle Napoléon : il saute à chaque pompe, prend des galons et des médailles avec la série. Règle de lecture : plein = c'est bon, pointillé = pas encore.
 
 ## Mettre en ligne (GitHub Pages, compte sxbconsulting)
 
@@ -64,10 +66,10 @@ Distribuer à 5 étudiants. Sans relance, compter ceux qui font **au moins 3 mis
 ## Itérations possibles (valeur / effort)
 
 1. **Défi de classe** (forte valeur, effort moyen) : code de groupe `XX-1234` + Supabase, chacun voit la série des autres le matin.
-2. **Carte de victoire en image** (bonne valeur, effort faible) : image partageable en story avec le coach, l'heure et la série.
+2. ~~Carte de victoire en image~~ : faite en v1.0 (image 1080×1920 avec le coach, l'heure et la série).
 3. **Clip vidéo toi + le coach** (forte valeur virale, effort élevé) : seulement si le test passe.
 
 ## Personnaliser (pour les étudiants)
 
-Tout est en haut du `<script>` de index.html, aux lignes marquées `PERSONNALISE` : nom et répliques du coach, `MATH` (nombre de calculs, taille des nombres), `HUNT` et `OBJECTS` (objets à chercher, en anglais côté détecteur), couleurs dans le `:root` du CSS.
+Tout est en haut du `<script>` de index.html, aux lignes marquées `PERSONNALISE` : nom et répliques du coach, `MATH` (nombre de calculs, taille des nombres), `HUNT` et `OBJECTS` (objets à chercher, en anglais côté détecteur), couleurs dans le `:root` du CSS (`--bg` et `--fg`, et leur inverse pour le mode sombre).
 Ajouter `?debug=1` à l'URL affiche les chiffres du détecteur (angle du coude, objets vus).
