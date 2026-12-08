@@ -3,210 +3,526 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Debout ! — le réveil qui exige des pompes</title>
-<meta name="theme-color" content="#c4622d">
+<title>Debout ! Le réveil qui exige une mission</title>
+<meta name="theme-color" content="#ffffff" id="themeColor">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Debout !">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Playfair+Display:wght@700;900&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-  /* ====== PERSONNALISE ICI : couleurs du système chaleureux ====== */
-  :root{--creme:#faf7f2;--terra:#c4622d;--sauge:#5a7a5e;--encre:#2b1a10;--doux:#6b5a4e}
+  /* ====== PERSONNALISE ICI : la DA noir et blanc (voir design.md) ======
+     --fg = l'encre (texte, traits), --bg = le fond. Le mode sombre inverse les deux.
+     Règle : plein = c'est bon, pointillé = pas encore. */
+  :root{--bg:#ffffff;--fg:#111111;--soft:#4d4d4d;--r:16px;--bd:3px;--cadre:12px;
+        --haut:max(59px, calc(env(safe-area-inset-top) + 12px));--bas:max(42px, calc(env(safe-area-inset-bottom) + 8px))}
+  :root[data-theme="sombre"]{--bg:#111111;--fg:#ffffff;--soft:#d9d9d9}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%}
-  body{font-family:Outfit,system-ui,sans-serif;background:var(--creme);color:var(--encre);
-       padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);max-width:480px;margin:0 auto}
-  h1,h2{font-family:'Playfair Display',serif}
-  .screen{display:none;min-height:100%;flex-direction:column;gap:16px;padding:20px 0}
+  html,body{height:100%;background:var(--bg)}
+  body{font-family:Inter,Arial,sans-serif;color:var(--fg);max-width:480px;margin:0 auto;
+       padding:var(--haut) 20px var(--bas)}
+  .btn:focus-visible,button:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+  button,input,textarea{font-family:inherit;color:inherit}
+  .screen{display:none;min-height:calc(100dvh - var(--haut) - var(--bas));flex-direction:column;gap:16px}
   .screen.on{display:flex}
-  .btn{border:0;border-radius:16px;padding:18px;font:600 18px Outfit,sans-serif;background:var(--terra);color:#fff;width:100%}
-  .btn.ghost{background:transparent;color:var(--encre);border:2px solid var(--encre)}
-  .btn.sauge{background:var(--sauge)}
-  .card{background:#fff;border-radius:20px;padding:16px;box-shadow:0 2px 0 rgba(0,0,0,.06)}
-  .mono{font-family:'DM Mono',monospace}
-  .big{font:900 64px 'Playfair Display',serif;line-height:1}
+  h1{font-size:36px;line-height:40px;font-weight:900}
+  h2{font-size:24px;font-weight:900}
+  /* boutons : plein = action principale, contour = secondaire, souligné = lien */
+  .btn{min-height:64px;padding:0 14px;border:var(--bd) solid var(--fg);border-radius:var(--r);background:var(--fg);color:var(--bg);
+       font:700 22px/1.15 Inter,Arial,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;width:100%;cursor:pointer}
+  .btn.ghost{background:var(--bg);color:var(--fg);min-height:52px;font-size:18px}
+  .btn.sm{min-height:48px;width:auto;font-size:18px}
+  .link{background:none;border:0;font:700 17px Inter;text-decoration:underline;color:var(--fg);padding:10px;align-self:center;cursor:pointer}
+  .card{border:var(--bd) solid var(--fg);border-radius:var(--r);padding:14px 16px;background:var(--bg)}
+  .bubble{border:var(--bd) solid var(--fg);border-radius:var(--r);background:var(--bg);color:var(--fg);padding:12px 14px;font-size:22px;font-weight:700;line-height:1.1}
   .row{display:flex;gap:12px;align-items:center}
-  .muted{color:var(--doux);font-size:15px}
-  label{display:block;font-weight:600;margin:12px 0 6px}
-  input,select{width:100%;padding:14px;border-radius:12px;border:2px solid #e5ddd2;font:16px Outfit,sans-serif;background:#fff}
-  #coachWrap{display:flex;justify-content:center;transition:transform .4s}
-  .bubble{background:#fff;border-radius:18px;padding:12px 16px;font-weight:600;text-align:center;min-height:48px}
-  /* écran mission */
-  #mission{position:fixed;inset:0;max-width:none;padding:0;background:#000;color:#fff;gap:0}
-  #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .bar{display:flex;justify-content:space-between;align-items:center}
+  .soft{color:var(--soft)}
+  /* série : plein = mission faite, creux = ratée, pointillé = aujourd'hui pas encore */
+  .week{display:flex;justify-content:space-between}
+  .day{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15px;font-weight:700}
+  .dot{width:34px;height:34px;border-radius:50%;border:var(--bd) solid var(--fg);background:var(--bg)}
+  .dot.full{background:var(--fg)} .dot.todo{border-style:dashed}
+
+  /* ===== ACCUEIL ===== */
+  #home{gap:16px}
+  #homeStage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  .iconBtn{width:48px;height:48px;border:var(--bd) solid var(--fg);border-radius:var(--r);background:var(--bg);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .streakNum{font-size:64px;line-height:56px;font-weight:900}
+
+  /* ===== MISSION CAMÉRA (pompes et chasse) ===== */
+  #mission{position:fixed;inset:0;max-width:none;padding:0;background:var(--bg);gap:0;z-index:10}
+  /* vidéo en noir et blanc à 35 % : la détection lit la vidéo brute, le filtre ne la touche pas */
+  #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);filter:grayscale(1);opacity:.35}
   #skel{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);z-index:1;pointer-events:none}
-  #mHud{background:linear-gradient(rgba(0,0,0,.55),transparent 30%,transparent 60%,rgba(0,0,0,.6))}
-  #mStatus{align-self:center;margin-top:8px;padding:6px 14px;border-radius:99px;font-weight:600;font-size:15px;background:rgba(0,0,0,.6)}
-  #mStatus.ok{background:var(--sauge)}
-  #mDebug{font:500 13px 'DM Mono',monospace;text-align:center;opacity:.85;margin-top:4px}
-  #mErr{display:none;position:absolute;inset:0;z-index:5;background:var(--creme);color:var(--encre);padding:32px 16px;flex-direction:column;gap:16px;justify-content:center}
-  #mErr.on{display:flex}
   #mission.back #cam,#mission.back #skel{transform:none}
-  .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  .keys button{border:0;border-radius:16px;padding:18px 0;font:800 26px Outfit;background:#fff;color:var(--encre);box-shadow:0 2px 0 rgba(0,0,0,.08)}
-  .keys button.ok{background:var(--sauge);color:#fff}
-  #qText{font:900 52px 'Playfair Display',serif;text-align:center}
-  #qAns{font:500 40px 'DM Mono',monospace;text-align:center;min-height:52px;border-bottom:3px solid var(--encre);margin:0 40px}
-  .shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
-  #mQuit{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;z-index:4;background:rgba(0,0,0,.5);color:#fff;border:0;border-radius:99px;padding:8px 12px;font:600 13px Outfit}
-  #mHud{position:relative;z-index:2;pointer-events:none;display:flex;flex-direction:column;height:100%;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)}
-  #mCount{font:900 120px 'Playfair Display',serif;text-align:center;line-height:1}
-  #mGoal{text-align:center;font-size:18px;opacity:.85}
-  #mStage{flex:1;display:flex;align-items:flex-end;justify-content:space-between}
-  #mBubble{color:var(--encre)}
+  #frame{position:absolute;inset:0;border:var(--cadre) dashed var(--fg);pointer-events:none;z-index:5}
+  #mission.ok #frame{border-style:solid}
   #tapZone{position:absolute;inset:0;z-index:1}
-  .tag{display:inline-block;background:var(--sauge);color:#fff;border-radius:99px;padding:4px 10px;font-size:13px}
-  ol.steps{padding-left:20px;line-height:1.6}
-  .streakDots{display:flex;gap:6px;justify-content:center}
-  .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--sauge)}
-  .dot.full{background:var(--sauge)}
+  #mHud{position:relative;z-index:2;pointer-events:none;display:flex;flex-direction:column;gap:12px;height:100%;width:100%;max-width:480px;margin:0 auto;
+        padding:var(--haut) 24px var(--bas)}
+  #mHud .btn,#mHud button{pointer-events:auto}
+  #mGoal{background:var(--bg);padding:0 8px;font-size:40px;font-weight:900;line-height:48px}
+  #mCount{font-size:260px;font-weight:900;line-height:200px;height:200px;text-align:center;letter-spacing:-8px}
+  #mCount.trois{font-size:180px}
+  #mWord{display:none;font-size:92px;font-weight:900;line-height:84px;text-align:center;text-transform:uppercase;letter-spacing:-2px;width:100%;min-width:0;max-width:100%;overflow:hidden}
+  #mission.back #mCount,#mission.back #mBar{display:none}
+  #mission.back #mWord{display:block}
+  .segbar{display:flex;gap:5px}
+  .segbar i{flex:1;height:18px;border:var(--bd) solid var(--fg);background:var(--bg)}
+  .segbar i.on{background:var(--fg)}
+  .segbar.continu{gap:0;height:18px;border:var(--bd) solid var(--fg)} .segbar.continu i{border:0;flex:none;height:100%}
+  #mSpace{flex:1;min-height:0}
+  /* statut : pointillé = pas encore (pas vu, cherche), plein = c'est bon */
+  #mStatus{height:64px;background:var(--bg);color:var(--fg);border:4px dashed var(--fg);border-radius:12px;display:flex;align-items:center;justify-content:center;
+           font-size:40px;font-weight:900;white-space:nowrap;overflow:hidden;text-transform:uppercase}
+  #mission.ok #mStatus{border-style:solid;background:var(--fg);color:var(--bg)}
+  #mStatus.small{font-size:28px}
+  #mBottom{height:150px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+  #mBubble{font-size:38px;align-self:center;max-width:55%;padding:12px 10px}
+  #mBubble.long{font-size:22px}
+  #mCoach{position:relative;z-index:3;flex:none}
+  #mDebug{font:500 13px monospace;text-align:center;background:var(--bg)}
+  #mErr{display:none;position:absolute;inset:0;z-index:6;background:var(--bg);padding:var(--haut) 24px var(--bas);flex-direction:column;gap:16px}
+  #mErr.on{display:flex}
+  #mErr .mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+  #mErr h2{font-size:34px;line-height:1.15}
+  #mErrTxt{font-size:20px;font-weight:500;max-width:320px}
+  #mErr .btn.ghost{min-height:56px}
+
+  /* ===== QUITTER : la feuille du bas ===== */
+  #sheetBg{display:none;position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.15)}
+  #sheetBg.on{display:block}
+  #sheet{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:var(--bg);border:0;border-top:6px solid var(--fg);
+         border-radius:28px 28px 0 0;padding:28px 20px var(--bas);display:flex;flex-direction:column;gap:14px;animation:monte .2s ease-out}
+  @keyframes monte{from{transform:translateY(100%)}}
+  #sheet h2{font-size:28px;line-height:32px}
+
+  /* ===== CALCUL ===== */
+  #math{gap:14px}
+  #qCount{font-size:40px;font-weight:900}
+  #qText{font-size:84px;font-weight:900;text-align:center;letter-spacing:-2px;margin-top:16px;white-space:nowrap}
+  #qAns{align-self:center;min-width:180px;height:72px;padding:0 20px;border:var(--bd) solid var(--fg);border-radius:var(--r);display:flex;align-items:center;justify-content:center;gap:10px;font-size:52px;font-weight:900}
+  #qAns.good{background:var(--fg);color:var(--bg)}
+  #qAns.faux{border:4px dashed var(--fg);animation:tremble .35s}
+  @keyframes tremble{25%{transform:translateX(-10px)}50%{transform:translateX(10px)}75%{transform:translateX(-6px)}}
+  @media (prefers-reduced-motion: reduce){#qAns.faux,#sheet{animation:none}}
+  .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:auto}
+  .keys button{height:70px;border:var(--bd) solid var(--fg);border-radius:var(--r);background:var(--bg);font-size:30px;font-weight:700;cursor:pointer}
+  .keys button.ok{background:var(--fg);color:var(--bg);font-weight:900}
+  .keys button.del{font-size:18px}
+
+  /* ===== MISSION ACCOMPLIE ===== */
+  #done{align-items:stretch;text-align:center}
+  #doneReps{font-size:150px;font-weight:900;line-height:120px;letter-spacing:-4px}
+  #doneTxt{font-size:26px;font-weight:700}
+
+  /* ===== RÉGLAGES, RÉVEIL ===== */
+  .head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+  .head .link{justify-self:start;padding-left:0}
+  .head h2{text-align:center}
+  label.lb{display:block;font-size:16px;font-weight:700;margin-bottom:-6px}
+  input.f{height:50px}
+  input.f,textarea.f{width:100%;border:var(--bd) solid var(--fg);border-radius:var(--r);background:var(--bg);padding:12px 14px;font-size:18px;font-weight:500}
+  textarea.f{height:108px;line-height:1.4;resize:vertical}
+  .seg{min-height:56px;border:var(--bd) solid var(--fg);border-radius:var(--r);background:var(--bg);font-size:17px;font-weight:700;cursor:pointer}
+  .seg.on{background:var(--fg);color:var(--bg)}
+  .stepper{display:flex;align-items:center;gap:14px}
+  .stepper button{width:52px;height:48px;border:var(--bd) solid var(--fg);border-radius:var(--r);background:var(--bg);font-size:26px;font-weight:700;cursor:pointer}
+  .stepper b{font-size:30px;min-width:46px;text-align:center}
+  .toggle{width:92px;height:48px;border:var(--bd) solid var(--fg);border-radius:99px;background:var(--bg);position:relative;font-size:16px;font-weight:700;cursor:pointer}
+  .toggle::before{content:'';position:absolute;top:4px;left:4px;width:34px;height:34px;border-radius:50%;background:var(--fg);transition:left .15s}
+  .toggle span{position:absolute;right:14px;top:12px}
+  .toggle[aria-checked=true]{background:var(--fg);color:var(--bg)}
+  .toggle[aria-checked=true]::before{left:50px;background:var(--bg)}
+  .toggle[aria-checked=true] span{right:auto;left:14px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;border:var(--bd) solid var(--fg);border-radius:var(--r);overflow:hidden}
+  .tabs button{min-height:50px;border:0;background:var(--bg);font-size:18px;font-weight:700;cursor:pointer}
+  .tabs button.on{background:var(--fg);color:var(--bg)}
+  .step{display:flex;align-items:center;gap:16px;font-size:17px;font-weight:500}
+  .step{font-size:18px} .step b{font-size:32px;font-weight:900;min-width:22px}
+  .dash{border-style:dashed}
+  #missionUrl{font-size:16px;font-weight:500;text-align:center;word-break:break-all;color:var(--soft)}
 </style>
+<script>
+  // Thème avant l'affichage, pour éviter un flash blanc en mode sombre
+  let choix = null;
+  try { choix = localStorage.getItem("debout-theme"); } catch {}
+  document.documentElement.dataset.theme = choix || (matchMedia("(prefers-color-scheme: dark)").matches ? "sombre" : "clair");
+</script>
 </head>
 <body>
 
 <!-- ================= ACCUEIL ================= -->
 <section id="home" class="screen on">
-  <div class="row" style="justify-content:space-between">
-    <h1 style="font-size:32px">Debout !</h1>
-    <span class="tag mono" id="ver"></span>
+  <div class="bar">
+    <h1>Debout !</h1>
+    <button class="iconBtn" id="themeBtn" onclick="toggleTheme()" aria-label="Changer de thème"></button>
   </div>
-  <div id="coachWrap"></div>
-  <div class="bubble card" id="homeBubble"></div>
-  <div class="card" style="text-align:center">
-    <div class="muted">Série en cours</div>
-    <div class="big" id="streak">0</div>
-    <div class="muted" id="streakLabel">jour</div>
-    <div class="streakDots" id="week" style="margin-top:10px"></div>
+  <div id="homeStage">
+    <div id="coachWrap"></div>
+    <div class="bubble" id="homeBubble"></div>
   </div>
-  <button class="btn" onclick="startMission()">Lancer la mission du matin</button>
-  <button class="btn ghost" onclick="show('setup')">Brancher sur mon réveil</button>
-  <button class="btn ghost" onclick="show('settings')">Personnaliser mon coach</button>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px">
+    <div class="row"><strong class="streakNum" id="streak">0</strong><span style="font-size:20px;font-weight:700;line-height:1.2" id="streakLabel">jour<br>de suite</span></div>
+    <div class="week" id="week"></div>
+  </div>
+  <button class="btn" onclick="startMission()">Lancer la mission</button>
+  <div class="grid2">
+    <button class="btn ghost" onclick="show('setup')">Mon réveil</button>
+    <button class="btn ghost" onclick="show('settings')">Mon coach</button>
+  </div>
 </section>
 
-<!-- ================= MISSION ================= -->
+<!-- ================= MISSION CAMÉRA ================= -->
 <section id="mission" class="screen">
   <video id="cam" playsinline muted autoplay></video>
   <canvas id="skel"></canvas>
-  <button id="mQuit" onclick="goHome()">Quitter</button>
-  <div id="mErr">
-    <h2>La caméra ne démarre pas</h2>
-    <p id="mErrTxt"></p>
-    <button class="btn" onclick="startMission()">Réessayer</button>
-    <button class="btn ghost" onclick="useNose()">Compter avec le nez à la place</button>
-  </div>
+  <div id="frame"></div>
   <div id="tapZone"></div>
   <div id="mHud">
+    <div class="bar"><div id="mGoal">But : 10</div><button class="btn ghost sm" onclick="askQuit()">Quitter</button></div>
     <div id="mCount">0</div>
-    <div id="mGoal"></div>
-    <div id="mStatus"></div>
+    <div id="mWord"></div>
+    <div class="segbar" id="mBar"></div>
     <div id="mDebug"></div>
-    <div id="mStage">
-      <div class="bubble" id="mBubble" style="max-width:60%"></div>
-      <div id="mCoach" style="width:150px"></div>
+    <div id="mSpace"></div>
+    <div id="mStatus" class="wait">…</div>
+    <div id="mBottom">
+      <div class="bubble" id="mBubble"></div>
+      <div id="mCoach"></div>
     </div>
-    <div class="muted" id="mHint" style="color:#fff;text-align:center;margin-top:8px"></div>
+  </div>
+  <div id="mErr">
+    <div class="mid">
+      <div id="errCoach"></div>
+      <h2>La caméra ne démarre pas</h2>
+      <p id="mErrTxt"></p>
+    </div>
+    <button class="btn" onclick="startMission()">Réessayer</button>
+    <button class="btn ghost" onclick="useNose()">Compter avec le nez à la place</button>
+    <button class="link" onclick="goHome()">Retour</button>
   </div>
 </section>
 
 <!-- ================= MISSION CALCUL ================= -->
 <section id="math" class="screen">
-  <div class="row" style="justify-content:space-between">
-    <span class="mono" id="qCount"></span><button class="btn ghost" style="width:auto;padding:8px 14px;font-size:14px" onclick="goHome()">Quitter</button>
-  </div>
-  <div class="row"><div id="qCoach" style="width:110px"></div><div class="bubble card" id="qBubble" style="flex:1"></div></div>
+  <div class="bar"><span id="qCount">0/5</span><button class="btn ghost sm" onclick="askQuit()">Quitter</button></div>
+  <div class="segbar" id="qBar"></div>
+  <div class="row"><div id="qCoach"></div><div class="bubble" id="qBubble" style="font-size:20px"></div></div>
   <div id="qText"></div>
   <div id="qAns"></div>
   <div class="keys" id="keys"></div>
 </section>
 
-<!-- ================= BRAVO ================= -->
+<!-- ================= QUITTER ================= -->
+<div id="sheetBg" onclick="if(event.target===this)closeQuit()">
+  <div id="sheet">
+    <div class="row"><div id="sheetCoach"></div><h2>Tu bats en retraite ?</h2></div>
+    <button class="btn" id="sheetMain"></button>
+    <button class="btn ghost" id="sheetResume" onclick="closeQuit()">Reprendre la mission</button>
+    <button class="link" id="sheetGiveUp" onclick="closeQuit();goHome()"></button>
+  </div>
+</div>
+
+<!-- ================= MISSION ACCOMPLIE ================= -->
 <section id="done" class="screen">
-  <h1 style="font-size:36px;text-align:center">Mission accomplie</h1>
-  <div id="doneCoach" style="display:flex;justify-content:center"></div>
-  <div class="card" style="text-align:center">
-    <div class="big" id="doneReps"></div>
-    <div class="muted" id="doneTxt"></div>
+  <h2 style="font-size:30px;margin-top:4px" id="doneTitle">Mission accomplie</h2>
+  <div id="doneCoach" style="display:flex;justify-content:center;flex:1;align-items:center"></div>
+  <div id="doneReps"></div>
+  <div id="doneTxt"></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px;text-align:left">
+    <div style="font-size:22px;font-weight:700" id="doneStreak"></div>
+    <div class="week" id="doneWeek"></div>
   </div>
-  <button class="btn" onclick="share()">Partager ma victoire</button>
-  <button class="btn ghost" onclick="goHome()">Retour</button>
+  <button class="btn" onclick="partager()">Partager ma victoire</button>
+  <button class="link" onclick="goHome()">Retour</button>
 </section>
 
-<!-- ================= BRANCHER SUR LE RÉVEIL ================= -->
+<!-- ================= MON RÉVEIL ================= -->
 <section id="setup" class="screen">
-  <h2>Brancher sur ton réveil</h2>
-  <p class="muted">Une webapp ne peut pas sonner quand le téléphone est verrouillé. Ton réveil habituel sonne, puis il ouvre la mission tout seul.</p>
-  <div class="card">
-    <b>Étape 0 : installe l'app</b>
-    <p class="muted" style="margin-top:6px">iPhone : Safari, bouton Partager, « Sur l'écran d'accueil ». Android : menu Chrome, « Installer l'application ».</p>
-  </div>
-  <div class="card">
-    <b>iPhone (app Raccourcis)</b>
-    <ol class="steps muted" style="margin-top:6px">
-      <li>Raccourcis, onglet Automatisation, « + »</li>
-      <li>Choisis « Alarme », puis « Est arrêtée »</li>
-      <li>Coche « Exécuter immédiatement »</li>
-      <li>Action « Ouvrir les URL », colle le lien ci-dessous</li>
-    </ol>
-  </div>
-  <div class="card">
-    <b>Android (Samsung : Modes et routines)</b>
-    <p class="muted" style="margin-top:6px">Condition « Alarme fermée », action « Ouvrir une app ou un lien » avec le lien ci-dessous.</p>
-  </div>
-  <div class="card">
-    <div class="muted">Lien de ta mission</div>
-    <div class="mono" id="missionUrl" style="word-break:break-all;margin:8px 0"></div>
-    <button class="btn sauge" onclick="copyUrl()">Copier le lien</button>
-  </div>
-  <button class="btn ghost" onclick="goHome()">Retour</button>
+  <div class="head"><button class="link" onclick="goHome()">Retour</button><h2>Mon réveil</h2><span></span></div>
+  <div class="tabs"><button id="tabIos" class="on" onclick="setTab('ios')">iPhone</button><button id="tabAnd" onclick="setTab('and')">Android</button></div>
+  <div class="card dash"><b style="font-size:17px">D'abord, installe l'app</b><div id="installTxt" style="font-size:17px;font-weight:500;margin-top:2px"></div></div>
+  <div id="steps" style="display:flex;flex-direction:column;gap:12px"></div>
+  <div style="flex:1"></div>
+  <p id="missionUrl"></p>
+  <button class="btn" onclick="copyUrl()" id="copyBtn">Copier le lien</button>
 </section>
 
-<!-- ================= PERSONNALISER ================= -->
+<!-- ================= MON COACH ================= -->
 <section id="settings" class="screen">
-  <h2>Ton coach</h2>
-  <label>Nom du coach</label><input id="sName">
-  <label>Nombre de pompes (mission pompes)</label><input id="sReps" type="number" min="1" max="100">
-  <label>Mission du matin</label>
-  <select id="sMode">
-    <option value="cam">Pompes, vérifiées par la caméra</option>
-    <option value="math">Calcul mental (si tu ne peux pas faire de pompes)</option>
-    <option value="objet">Chasse à l'objet : va chercher une tasse, une fourchette…</option>
-    <option value="nez">Pompes, nez sur l'écran (secours, sans vérification)</option>
-  </select>
-  <label>Voix du coach</label>
-  <select id="sVoice"><option value="1">Oui, qu'il crie</option><option value="0">Non, en silence</option></select>
-  <label id="sLinesLabel">Ses répliques (une par ligne)</label>
-  <p class="muted" id="sLinesHelp" style="margin-bottom:6px"></p>
-  <textarea id="sLines" rows="4" style="width:100%;padding:14px;border-radius:12px;border:2px solid #e5ddd2;font:16px Outfit"></textarea>
-  <button class="btn" onclick="saveSettings()">Enregistrer</button>
-  <button class="btn ghost" onclick="goHome()">Annuler</button>
+  <div class="head"><button class="link" onclick="goHome()">Annuler</button><h2>Mon coach</h2><span class="soft" id="ver" style="justify-self:end;font-size:14px"></span></div>
+  <label class="lb" for="sName">Son nom</label><input class="f" id="sName" maxlength="20">
+  <label class="lb">Ma mission</label>
+  <div class="grid2" id="sMode">
+    <button class="seg" data-m="cam">Pompes</button><button class="seg" data-m="math">Calcul mental</button>
+    <button class="seg" data-m="objet">Chasse à l'objet</button><button class="seg" data-m="nez">Nez (secours)</button>
+  </div>
+  <div class="bar" id="repsRow"><b style="font-size:18px">Pompes</b><div class="stepper"><button onclick="stepReps(-1)" aria-label="Moins">−</button><b id="sReps">10</b><button onclick="stepReps(1)" aria-label="Plus">+</button></div></div>
+  <div class="bar"><b style="font-size:18px">Voix</b><button class="toggle" role="switch" id="sVoice" onclick="flip(this)"><span></span></button></div>
+  <div class="bar"><b style="font-size:18px">Mode sombre</b><button class="toggle" role="switch" id="sDark" onclick="flip(this)"><span></span></button></div>
+  <label class="lb" for="sLines">Ses répliques, une par ligne</label>
+  <p class="soft" id="sLinesHelp" style="font-size:14px;font-weight:500;margin-bottom:-6px"></p>
+  <textarea class="f" id="sLines"></textarea>
+  <button class="btn" onclick="saveSettings()" style="margin-top:8px">Enregistrer</button>
 </section>
 
 <script type="module">
 /* =====================================================================
-   DEBOUT ! — réveil à pompes. HTML unique + JS vanilla + localStorage.
+   NAPOLÉON : dessin, niveaux et saut (fourni par Claude Design, code/coach.js)
+   ===================================================================== */
+
+// ---------- 1. NIVEAUX ----------
+// Réussites cumulées par type de mission : 5, 15 et 30. Un jour raté n'enlève jamais un niveau.
+const niveau = n => n >= 30 ? 3 : n >= 15 ? 2 : n >= 5 ? 1 : 0;
+const TITRES = {
+  muscle: ["Recrue", "Grenadier", "Colosse", "Empereur"],
+  tete: ["Recrue", "Élève officier", "Stratège", "Génie"],
+  sac: ["Recrue", "Éclaireur", "Explorateur", "Chasseur de trésors"]
+};
+
+// ---------- 2. DESSIN ----------
+// humeur : "content", "boude", "crie". mission : true pendant les pompes (sans livres ni carte, bras au sol ou en l'air).
+// Renvoie { dessin, boite, largeur, hauteur, sol, pivot }. boite = viewBox du SVG.
+function dessinCoach({ muscle = 0, tete = 0, sac = 0, humeur = "content", medailles = 0, mission = false, fg = "var(--fg)", bg = "var(--bg)" } = {}) {
+  const C = `stroke="${fg}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"`;
+  const trait = d => `<path d="${d}" fill="none" ${C}/>`;
+  const forme = d => `<path d="${d}" fill="${bg}" ${C}/>`;
+  const plein = d => `<path d="${d}" fill="${fg}"/>`;
+  const vide = d => `<path d="${d}" fill="${bg}"/>`;
+  const rond = (x, y, r, f = fg) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+  const cercle = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${bg}" ${C}/>`;
+  const boite = (x, y, w, h, r = 0, f = bg) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${C}/>`;
+  const gros = (d, l, c = fg) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${l}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const miroir = s => `${s}<g transform="translate(200 0) scale(-1 1)">${s}</g>`;
+  const sol = [190, 190, 214, 226][muscle];
+  const HAT = "M8 88C20 32 60 8 100 8C140 8 180 32 192 88C164 70 132 66 100 66C68 66 36 70 8 88Z";
+  let g = "";
+
+  // sac à dos
+  if (sac === 2) g += boite(-18, 52, 236, 132, 30) + boite(-34, 22, 268, 36, 18) + trait("M-6 100H20M180 100H206M8 58V180M192 58V180");
+  if (sac === 3) g += `<g transform="translate(-8 -12) rotate(-24)">${gros("M0 10V-18", 10)}${cercle(0, -42, 26)}${cercle(0, -42, 17)}</g>`
+    + `<g transform="translate(30 -20) rotate(-8)">${boite(0, -44, 36, 70, 3, fg)}${gros("M9 -42V24", 4, bg)}</g>`
+    + `<g transform="translate(106 -36)">${rond(-18, -24, 11)}${rond(18, -24, 11)}${cercle(0, 0, 27)}${trait("M0 -15V0L10 7")}</g>`
+    + `<g transform="translate(146 -48) rotate(10)">${trait("M38 8Q60 8 58 24Q56 38 38 36")}${forme("M0 0H40V40H0Z")}</g>`
+    + gros("M218 20L234 -46Q238 -66 252 -62Q262 -58 258 -46", 8)
+    + forme("M-34 176C-62 120 -56 40 -38 -6Q100 -28 238 -6C256 40 262 120 234 176Q100 204 -34 176Z") + trait("M-42 8Q100 -14 242 8")
+    + boite(-40, 96, 44, 52, 8) + trait("M-40 114H4") + boite(196, 96, 44, 52, 8) + trait("M196 114H240");
+
+  // bras
+  let haut, bas;
+  if (!muscle) { haut = trait("M36 138Q2 126 6 90M164 138Q198 126 194 90"); bas = trait("M42 162Q20 166 20 190M158 162Q180 166 180 190"); }
+  else {
+    const [L, t, r, e, x, y] = [, [26, 12, 9, 8, 160, 160], [38, 20, 16, 17, 168, 158], [52, 30, 26, 27, 168, 166]][muscle];
+    const masse = (d, c) => gros(d, t + 8) + c.map(([a, b, q]) => rond(a, b, q + 4)).join("") + gros(d, t, bg) + c.map(([a, b, q]) => rond(a, b, q, bg)).join("");
+    const fx = x + L - 6, fy = y - L * .95 - 12, plis = t > 14;
+    haut = miroir(masse(`M${x} ${y}H${x + L}L${x + L - 5} ${fy + 4}`, [[x, y, e], [x + L / 2, y - t * .42, r], [fx, fy, t * .66 + 3]])
+      + (plis ? trait(`M${x + L * .3} ${y - t * .1}Q${x + L / 2} ${y + t * .22} ${x + L * .72} ${y - t * .1}M${fx - t * .3} ${fy}H${fx + t * .35}`) : ""));
+    const cx = x + L * .72, py = sol - t * .5 - 4;
+    bas = miroir(masse(`M${x} ${y}L${cx} ${y - 4}L${cx + 4} ${py}`, [[x, y, e], [x + L * .4, y - t * .3, r * .9], [cx + 4, py, t * .5 + 2]])
+      + (plis ? trait(`M${x + L * .2} ${y + t * .1}Q${x + L * .42} ${y + t * .35} ${x + L * .62} ${y + t * .05}`) : ""));
+  }
+  if (mission) g += `<g class="bras-air" opacity="0">${haut}</g><g class="bras-sol">${bas}</g>`;
+  else if (muscle) g += humeur === "boude" ? bas : haut;
+  else if (humeur === "crie") g += trait("M166 136Q196 128 190 96");
+
+  // torse
+  const medaille = (x, y, dx, dy, r) => [0, 1, 2].slice(0, medailles).map(i => rond(x + i * dx, y + i * dy, r, bg)).join("");
+  if (muscle === 2) g += plein("M44 158H156L146 206Q100 226 54 206Z") + vide("M78 160H122L100 196Z") + medaille(64, 182, 9, 10, 4.5);
+  if (muscle === 3) g += plein("M30 146H170L148 216Q100 234 52 216Z") + vide("M56 146H144L134 160L142 172L128 184L134 198L118 206L100 222L82 206L66 198L72 184L58 172L66 160Z") + trait("M100 160V214M70 178Q86 190 100 180Q114 190 130 178M84 200H116");
+
+  // tête
+  let h = tete === 3
+    ? forme("M36 146C36 118 4 92 6 44C8 -8 50 -34 100 -34C150 -34 192 -8 194 44C196 92 164 118 164 146A70 70 0 0 1 36 146Z") + trait("M100 -10Q88 6 100 20Q112 34 100 50M64 6Q52 18 64 30Q74 40 62 52M136 6Q148 18 136 30Q126 40 138 52M30 26Q24 42 36 52M170 26Q176 42 164 52")
+    : cercle(100, 120, 70) + trait("M104 50Q116 72 100 82");
+  if (muscle < 2) h += plein("M42.5 160H157.5A70 70 0 0 1 42.5 160Z") + vide("M88 160H112L100 178Z") + medaille(80, 170, -12, -1, 4.5);
+  if (!muscle) h += (humeur === "crie" ? "" : `<ellipse cx="126" cy="172" rx="13" ry="7" fill="${bg}"/>`) + miroir(forme("M24 160Q26 144 42 144Q56 146 56 160Z"));
+  if (tete) {
+    h += trait("M89 108Q100 100 111 108M56 106L34 98M144 106L166 98") + cercle(73, 108, 17) + cercle(127, 108, 17) + trait("M100 114L95 126H102");
+    h += humeur === "boude" ? plein("M65 108A9 9 0 0 0 83 108ZM117 108A9 9 0 0 0 135 108Z") + trait("M58 107H88M112 107H142")
+      : rond(75, 109, 7) + rond(125, 109, 7) + (humeur === "crie" ? gros("M52 76L90 90M148 76L110 90", 8) : trait("M58 83L86 86M142 83L114 86"));
+  } else {
+    h += trait("M100 106L94 124H102");
+    h += humeur === "boude" ? plein("M66 104A10 10 0 0 0 86 104ZM114 104A10 10 0 0 0 134 104Z") + trait("M60 103H90M110 103H140")
+      : humeur === "crie" ? gros("M58 94L92 106M142 94L108 106", 8) + rond(77, 110, 8) + rond(123, 110, 8)
+      : trait("M64 93L88 95M136 93L112 95") + rond(76, 106, 8) + rond(124, 106, 8);
+  }
+  h += humeur === "boude" ? trait("M86 148Q100 136 114 148") : humeur === "crie" ? `<ellipse cx="100" cy="144" rx="18" ry="11" fill="${fg}"/>` : trait("M84 138Q100 151 116 138");
+  const chapeau = `<path d="${HAT}" fill="${fg}" stroke="${bg}" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/>${rond(134, 42, 12, bg)}${rond(134, 42, 5)}` + (muscle === 3 ? medaille(50, 56, 16, -9, 5) : "");
+  h += `<g class="chapeau">${tete === 3 ? `<g transform="translate(26 -79) scale(.74)">${chapeau}</g>` : chapeau}</g>`;
+  if (sac) h += `<g transform="translate(114 109) rotate(-12)">${boite(0, -9, 28, 18, 3)}${boite(26, -13, 32, 26, 3, fg)}${boite(58, -18, 36, 36, 4)}</g>`;
+  const k = [1, 1, .9, .8][muscle];
+  g += `<g transform="translate(${100 - 100 * k} 0) scale(${k})">${h}</g>`;
+  if (muscle === 2) g += miroir(forme("M20 164Q22 142 42 142Q62 142 64 164Z"));
+  if (muscle === 3) g += miroir(forme("M14 152Q16 130 42 130Q68 130 70 152Z"));
+
+  // accessoires, hors mission
+  if (!mission) {
+    if (tete >= 2) g += `<g transform="translate(-14 ${sol - 190})">${boite(-44, 172, 64, 18, 3)}${trait("M-30 173V189")}${boite(-38, 154, 64, 18, 3, fg)}${gros("M-24 157V169", 4, bg)}${tete === 3 ? boite(-46, 136, 64, 18, 3) + trait("M-32 137V153") : ""}</g>`;
+    if (tete >= 2 && muscle < 2 && sac < 2) g += trait("M186 190L214 118") + forme("M196 162C186 128 204 98 232 84C238 116 226 146 196 162Z") + trait("M198 158L222 104");
+    if (sac >= 2 && muscle < 2) g += cercle(212, 168, 22) + plein("M221 153L217 172L206 165Z") + trait("M203 183L206 165L217 172Z");
+    if (sac >= 2 && muscle < 2 && tete < 2) g += `<g transform="translate(-52 124) rotate(-6)">${forme("M0 6L26 0L52 8L80 0V62L52 70L26 62L0 68Z")}${trait("M26 0V62M52 8V70")}<path d="M10 50Q24 20 40 36T60 26" fill="none" stroke="${fg}" stroke-width="4" stroke-dasharray="6 6"/>${gros("M60 14L72 26M72 14L60 26", 5)}</g>`;
+  }
+  const bord = Math.max([6, 14, 40, 64][muscle], sac === 3 ? 64 : sac === 2 ? 40 : 0, !mission && tete >= 2 ? 64 : 0, !mission && sac >= 2 ? 60 : 0);
+  const y0 = sac === 3 ? -88 : tete === 3 ? (muscle === 3 ? -62 : muscle === 2 ? -70 : -78) : 2;
+  const largeur = 200 + 2 * bord - 4, hauteur = sol + 6 - y0;
+  return { dessin: g, boite: `${2 - bord} ${y0} ${largeur} ${hauteur}`, largeur, hauteur, sol, pivot: tete === 3 ? -40 : 46 };
+}
+
+// SVG complet, agrandi au maximum dans la place disponible (en px).
+function svgCoach(options, maxL, maxH) {
+  const c = dessinCoach(options), z = Math.min(maxL / c.largeur, maxH / c.hauteur);
+  return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Coach" width="${(c.largeur * z).toFixed(1)}" height="${(c.hauteur * z).toFixed(1)}" viewBox="${c.boite}" style="display:block;flex:none;overflow:visible"><ellipse class="ombre" cx="100" cy="${c.sol + 3}" rx="${options.mission ? 72 : 0}" ry="5" fill="${options.fg || "var(--fg)"}"/><g class="coach-corps">${c.dessin}</g></svg>`;
+}
+
+// ---------- 3. SAUT ----------
+// descente : 0 = bras tendus, 1 = en bas. Elle vient de la détection des épaules.
+function moteurSaut() {
+  // RÉGLAGES : hauteur du saut, gravité (plus petit = plus lent), figures jouées à tour de rôle
+  const HAUTEUR = 120, FINAL = 300, G = 1900;
+  const FIGURES = ["simple", "salto", "chapeau", "arriere"];
+  let y = 0, v = 0, s = 0, sv = 0, e = 1, secoue = 0, h = 0, hv = 0, tour = 0, penche = 0;
+  let temps = 0, duree = 1, tours = 0, fig = 0, choc = 0;
+  const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return {
+    sol: 190, pivot: 46, muscle: 0,          // à mettre à jour avec le résultat de dessinCoach
+    sauter(final) {                          // quand une pompe est comptée
+      if (calme) return;
+      const f = final ? "final" : FIGURES[fig++ % FIGURES.length];
+      v = Math.sqrt(2 * G * (final ? FINAL : HAUTEUR)); y = Math.max(y, 0.01);
+      temps = 0; duree = 2 * v / G; penche = 0;
+      tours = f === "salto" ? 1 : f === "arriere" ? -1 : final ? 2 : 0;
+      if (f === "chapeau" || final) { h = 0.01; hv = final ? 760 : 520; tour = 0; }
+    },
+    raler() { if (!calme) secoue = 0.45; },  // quand la pompe n'est pas assez basse
+    zero() { y = v = s = sv = secoue = h = hv = tour = penche = fig = choc = tours = 0; e = 1; },
+    maj(dt, descente) {                      // à chaque image, dt en secondes
+      dt = Math.min(dt, 0.033);
+      if (y > 0) {
+        v -= G * dt; y += v * dt; temps += dt;
+        if (y <= 0) { sv = Math.min(5.5, -v / 150); if (this.muscle > 1) choc = 0.3; y = 0; v = 0; if (Math.abs(tours) === 2) penche = 13; tours = 0; }
+      }
+      sv += (-320 * s - 18 * sv) * dt; s += sv * dt;
+      if (h > 0) { hv -= 1300 * dt; h += hv * dt; tour += 620 * dt; if (h <= 0) { h = 0; tour = 0; } }
+      secoue = Math.max(0, secoue - dt); choc = Math.max(0, choc - dt);
+      const enAir = y > 0, but = enAir ? 1 + Math.min(0.14, Math.abs(v) / 5000) : 1 - 0.4 * descente;
+      e += (but - e) * (1 - Math.exp(-dt * 28));
+      const sy = Math.max(0.5, e - s), sx = 1 + (1 - sy) * 0.35, dx = secoue > 0 ? Math.sin(secoue * 55) * 9 : 0;
+      const p = Math.min(1, temps / duree), angle = enAir ? 360 * tours * p * p * (3 - 2 * p) : 0;
+      const leve = h > 0 ? h : enAir && v < 0 && !tours ? Math.min(16, -v * 0.03) : 0;
+      const n = a => a.toFixed(2);
+      return {
+        enAir,
+        corps: `translate(${n(100 + dx)} ${n(this.sol - y)}) scale(${n(sx)} ${n(sy)}) translate(-100 ${-this.sol}) rotate(${n(angle)} 100 ${this.sol - 80})`,
+        chapeau: `${h > 0 && angle ? `rotate(${n(-angle)} 100 ${this.sol - 80}) ` : ""}translate(0 ${n(-leve)}) rotate(${n(h > 0 ? tour % 360 : penche)} 100 ${this.pivot})`,
+        ombre: n(Math.max(18, 72 * sx - y * 0.2)),
+        ecran: n(choc > 0 ? Math.sin(choc * 70) * choc * (this.muscle === 3 ? 34 : 18) : 0)   // l'écran tremble sous un coach musclé
+      };
+    }
+  };
+}
+
+/* =====================================================================
+   IMAGE DE PARTAGE 1080×1920 (fourni par Claude Design, code/partage.js)
+   ===================================================================== */
+
+// Le coach de l'utilisateur, avec ses niveaux
+async function dessinerCoachPartage(x, options) {
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgCoach(options, 620, 400));
+  await img.decode();
+  x.drawImage(img, 540 - img.width / 2, 750 - img.height, img.width, img.height);
+}
+
+// Image de partage 1080×1920 (story), dessinée avec les vraies données du matin.
+async function imageVictoire({ nombre, unite, heure, serie, jours, medailles, muscle = 0, tete = 0, sac = 0 }) {
+  // jours : 7 entrées, de la plus ancienne à aujourd'hui, ex. { lettre: "M", ok: true }
+  await Promise.all(["700 70px Inter", "900 440px Inter"].map(f => document.fonts.load(f))).catch(() => {});
+  const css = getComputedStyle(document.documentElement);
+  const bg = css.getPropertyValue("--bg").trim(), fg = css.getPropertyValue("--fg").trim();
+  const c = Object.assign(document.createElement("canvas"), { width: 1080, height: 1920 });
+  const x = c.getContext("2d");
+  x.fillStyle = bg; x.fillRect(0, 0, 1080, 1920);
+  x.strokeStyle = fg; x.lineWidth = 36; x.strokeRect(18, 18, 1044, 1884);
+
+  const texte = (t, y, taille, graisse) => {
+    x.fillStyle = fg; x.textAlign = "center";
+    do { x.font = `${graisse} ${taille}px Inter, Arial, sans-serif`; } while (x.measureText(t).width > 920 && (taille -= 4) > 20);
+    x.fillText(t, 540, y);
+  };
+  texte("Debout !", 310, 76, 900);
+
+  await dessinerCoachPartage(x, { muscle, tete, sac, medailles, humeur: "content", fg, bg });
+
+  // bulle
+  x.strokeStyle = fg; x.lineWidth = 9; x.beginPath();
+  x.moveTo(296, 770); x.arcTo(824, 770, 824, 880, 40); x.arcTo(824, 880, 256, 880, 40); x.arcTo(256, 880, 256, 770, 40); x.arcTo(256, 770, 824, 770, 40);
+  x.closePath(); x.stroke();
+  texte("Et toi, soldat ?", 847, 62, 700);
+
+  texte(String(nombre), 1245, 440, 900);
+  texte(`${unite} à ${heure}`, 1335, 70, 700);
+  texte(serie > 1 ? `${serie} jours de suite` : "Jour 1", 1432, 52, 700);
+  jours.forEach((j, i) => {
+    const px = 225 + i * 105;
+    x.beginPath(); x.arc(px, 1498, 34, 0, 7); x.lineWidth = 8; x.strokeStyle = x.fillStyle = fg;
+    if (j.ok) x.fill();
+    x.stroke();
+    x.font = "700 34px Inter, Arial, sans-serif"; x.fillText(j.lettre, px, 1576);
+  });
+  return new Promise(ok => c.toBlob(b => ok(new File([b], "debout-victoire.png", { type: "image/png" })), "image/png"));
+}
+
+// Prépare l'image dès l'affichage de « Mission accomplie » : le partage doit partir dès le tap.
+let victoire = null;
+async function preparerPartage(donnees) { victoire = null; victoire = await imageVictoire(donnees); }
+
+async function partager() {
+  if (!victoire) return;
+  if (navigator.canShare?.({ files: [victoire] })) {
+    try { await navigator.share({ files: [victoire] }); } catch (e) { if (e.name !== "AbortError") telecharger(); }
+  } else telecharger();
+}
+function telecharger() {
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(victoire), download: victoire.name });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* =====================================================================
+   DEBOUT ! — réveil à mission. HTML unique + JS vanilla + localStorage.
    Les lignes marquées « PERSONNALISE » sont celles que les étudiants modifient.
    ===================================================================== */
-const APP_VERSION = 'v0.4';
-const KEY = 'debout_v1_';                      // préfixe de toutes les clés localStorage
+const APP_VERSION = 'v1.0';
+const KEY = 'debout_v1_';                      // préfixe des clés localStorage (ne pas changer : données existantes)
 
 /* ---------- PERSONNALISE : réglages par défaut du coach ---------- */
 const DEFAULTS = {
-  name: 'Pépin',
+  name: 'Napoléon',
   reps: 10,
   mode: 'cam',
   voice: '1',
   // Répliques par mission. Dans la chasse à l'objet, {objet} est remplacé par l'objet demandé.
+  lines: "Plus bas, soldat !",
+  linesHunt: "Plus vite !\nAlors, {objet}, ça vient ?\nJe t'ai demandé {objet}, pas une sieste !",
+  linesMath: "Réfléchis, soldat !"
+};
+// Anciennes valeurs par défaut (v0.x) : si l'utilisateur ne les a jamais changées, on passe aux nouvelles
+const OLD_DEFAULTS = {
+  name: 'Pépin',
   lines: "Plus bas que ça !\nMa grand-mère descend plus bas.\nTu dors encore ou quoi ?\nAllez, le lit ne va pas s'envoler !",
   linesHunt: "Alors, {objet}, ça vient ?\nJe t'ai demandé {objet}, pas une sieste !\nFouille la cuisine, je veux {objet} !\nToujours pas {objet} ? Bouge !",
   linesMath: "Faux ! Réveille-toi !\nNon. Ton cerveau dort encore.\nRaté. On recommence !"
 };
-const HELLO = ["Debout là-dedans !", "C'est l'heure des pompes !", "Le lit, c'est fini. On descend !"];
+const HELLO = ["Au sol !", "Debout, soldat !", "En position !"];
 const LINE_KEY = { cam: 'lines', nez: 'lines', objet: 'linesHunt', math: 'linesMath' };
 const LINE_HELP = {
   lines: "Ce qu'il crie quand tu ralentis pendant les pompes.",
-  linesHunt: "Ce qu'il crie quand tu tardes à trouver l'objet. Écris {objet} : il dira l'objet demandé (ex. « une tasse »).",
+  linesHunt: "Ce qu'il crie quand tu tardes. Écris {objet} : il dira l'objet demandé.",
   linesMath: "Ce qu'il dit quand tu te trompes de calcul." };
 // Une réplique au hasard de la mission en cours, {objet} remplacé
 function coachLine(key) {
@@ -218,25 +534,29 @@ function coachLine(key) {
 const MATH = { count: 5, min: 12, max: 89 };     // 5 calculs justes, nombres de 12 à 89
 const HUNT = { count: 2, holdFrames: 12 };       // 2 objets à trouver, montrés ~0,5 s chacun
 // Objets reconnus par le détecteur (liste COCO). Les clés n'existent pas dans cette liste.
+// fr = phrase du coach, big = mot géant à l'écran, mot = étiquette sur le cadre
 const OBJECTS = [
-  { id: 'cup', fr: 'une tasse ou un mug' }, { id: 'fork', fr: 'une fourchette' },
-  { id: 'spoon', fr: 'une cuillère' },      { id: 'bowl', fr: 'un bol' },
-  { id: 'bottle', fr: 'une bouteille' },     { id: 'book', fr: 'un livre' },
-  { id: 'toothbrush', fr: 'ta brosse à dents' }, { id: 'remote', fr: 'une télécommande' },
-  { id: 'banana', fr: 'une banane' },        { id: 'apple', fr: 'une pomme' },
+  { id: 'cup', fr: 'une tasse ou un mug', big: 'une tasse', mot: 'tasse' }, { id: 'fork', fr: 'une fourchette', big: 'une fourchette', mot: 'fourchette' },
+  { id: 'spoon', fr: 'une cuillère', big: 'une cuillère', mot: 'cuillère' }, { id: 'bowl', fr: 'un bol', big: 'un bol', mot: 'bol' },
+  { id: 'bottle', fr: 'une bouteille', big: 'une bouteille', mot: 'bouteille' }, { id: 'book', fr: 'un livre', big: 'un livre', mot: 'livre' },
+  { id: 'toothbrush', fr: 'ta brosse à dents', big: 'ta brosse à dents', mot: 'brosse' }, { id: 'remote', fr: 'une télécommande', big: 'une télécommande', mot: 'télécommande' },
+  { id: 'banana', fr: 'une banane', big: 'une banane', mot: 'banane' }, { id: 'apple', fr: 'une pomme', big: 'une pomme', mot: 'pomme' },
 ];
+const COCO_FR = Object.fromEntries(OBJECTS.map(o => [o.id, o.mot]));
 const UNITS = { cam: 'pompes', nez: 'pompes', math: 'calculs justes', objet: 'objets trouvés' };
-const goal = () => cfg.mode === 'math' ? MATH.count : cfg.mode === 'objet' ? HUNT.count : cfg.reps;
-const CHEERS = ['Et de UN !', 'DEUX !', 'TROIS !', 'QUATRE !', 'CINQ !', 'SIX !', 'SEPT !', 'HUIT !', 'NEUF !', 'DIX !'];
+let runMode = 'cam';                                   // mission en cours (peut changer via « Quitter »)
+const goal = () => runMode === 'math' ? MATH.count : runMode === 'objet' ? HUNT.count : cfg.reps;
+const CHEERS = ['Un !', 'Deux !', 'Trois !', 'Quatre !', 'Cinq !', 'Six !', 'Sept !', 'Huit !', 'Neuf !', 'Dix !'];
 
 /* ---------- stockage ---------- */
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(KEY + k)) ?? d } catch { return d } };
-const save = (k, v) => localStorage.setItem(KEY + k, JSON.stringify(v));
+const save = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)) } catch {} };
 let cfg = { ...DEFAULTS, ...load('cfg', {}) };
+for (const k of Object.keys(OLD_DEFAULTS)) if (cfg[k] === OLD_DEFAULTS[k]) cfg[k] = DEFAULTS[k];   // ce que l'utilisateur a personnalisé reste
 const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); // date locale
 const today = () => iso(new Date());
 
-/* ---------- série (streak) : le coach grandit si tu es régulier ---------- */
+/* ---------- série (streak) ---------- */
 function getDays() { return load('days', []) }               // liste des dates réussies
 function streak() {
   const days = new Set(getDays()); let n = 0; const d = new Date();
@@ -249,28 +569,43 @@ function missedYesterday() {
   const y = new Date(); y.setDate(y.getDate() - 1);
   return !days.includes(today()) && !days.includes(iso(y));
 }
-
-/* ---------- le coach : un personnage SVG original ---------- */
-// squash = 0 (debout) → 1 (en bas). mood = 'happy' | 'sad' | 'yell'
-function coachSVG(squash = 0, mood = 'happy', size = 1) {
-  const sy = 1 - squash * 0.35, ty = squash * 35;
-  const mouth = mood === 'sad' ? '<path d="M78 128 q22 -14 44 0" stroke="#2b1a10" stroke-width="6" fill="none" stroke-linecap="round"/>'
-    : mood === 'yell' ? '<ellipse cx="100" cy="128" rx="16" ry="14" fill="#2b1a10"/>'
-    : '<path d="M78 120 q22 20 44 0" stroke="#2b1a10" stroke-width="6" fill="none" stroke-linecap="round"/>';
-  const brows = mood === 'yell' ? '<path d="M66 82 l22 8 M134 82 l-22 8" stroke="#2b1a10" stroke-width="6" stroke-linecap="round"/>'
-    : mood === 'sad' ? '<path d="M66 90 l22 -6 M134 90 l-22 -6" stroke="#2b1a10" stroke-width="6" stroke-linecap="round"/>' : '';
-  return `<svg viewBox="0 0 200 220" width="${160 * size}" height="${176 * size}">
-    <g transform="translate(0 ${ty}) translate(100 200) scale(1 ${sy}) translate(-100 -200)">
-      <path d="M100 30 q-6 -22 10 -28 q4 18 -10 28" fill="#5a7a5e"/>
-      <ellipse cx="100" cy="115" rx="78" ry="85" fill="#c4622d"/>
-      <ellipse cx="80" cy="80" rx="18" ry="10" fill="#fff" opacity=".25"/>
-      ${brows}
-      <circle cx="76" cy="104" r="9" fill="#2b1a10"/><circle cx="124" cy="104" r="9" fill="#2b1a10"/>
-      ${mouth}
-      <path d="M40 160 q-25 10 -30 35 M160 160 q25 10 30 35" stroke="#c4622d" stroke-width="14" stroke-linecap="round" fill="none"/>
-    </g></svg>`;
+const LETTERS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+// 7 derniers jours, aujourd'hui en dernier
+function last7() {
+  const days = new Set(getDays()), out = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); out.push({ lettre: LETTERS[d.getDay()], ok: days.has(iso(d)), auj: i === 0 }) }
+  return out;
 }
-const coachSize = () => Math.min(1.4, 0.8 + streak() * 0.06);   // il grandit de jour en jour
+// plein = réussie, pointillé = aujourd'hui pas encore faite
+const weekHTML = () => last7().map(j => `<div class="day"><div class="dot ${j.ok ? 'full' : j.auj ? 'todo' : ''}"></div><span>${j.lettre}</span></div>`).join('');
+
+/* ---------- niveaux du coach : totaux de missions réussies (ne baissent jamais) ---------- */
+const getTotaux = () => ({ pompes: 0, calcul: 0, chasse: 0, ...load('totaux', {}) });
+const TOTAL_DE = { cam: 'pompes', nez: 'pompes', math: 'calcul', objet: 'chasse' };
+const medailles = () => { const s = streak(); return s >= 7 ? 3 : s >= 3 ? 2 : s >= 1 ? 1 : 0 };
+function coachOpts(humeur, extra = {}) {
+  const t = getTotaux();
+  // couleurs écrites en dur (plus sûr que var(--fg) dans les attributs SVG, selon les navigateurs)
+  return { muscle: niveau(t.pompes), tete: niveau(t.calcul), sac: niveau(t.chasse), medailles: medailles(), humeur, fg: cssVar('--fg'), bg: cssVar('--bg'), ...extra };
+}
+const putCoach = (el, humeur, w, h, extra) => { el.innerHTML = svgCoach(coachOpts(humeur, extra), w, h).replace('aria-label="Coach"', `aria-label="${cfg.name}, ${humeur}"`) };
+
+/* ---------- thème clair / sombre (choix enregistré) ---------- */
+const isDark = () => document.documentElement.dataset.theme === 'sombre';
+const MOON = '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M23 16A10.5 10.5 0 1 1 10 3A8.5 8.5 0 0 0 23 16Z" fill="currentColor"/></svg>';
+const SUN = '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="5.5" fill="currentColor"/><path d="M13 1V4M13 22V25M1 13H4M22 13H25M4.5 4.5L6.6 6.6M19.4 19.4L21.5 21.5M4.5 21.5L6.6 19.4M19.4 6.6L21.5 4.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+function theme(choix) {
+  document.documentElement.dataset.theme = choix;
+  try { localStorage.setItem('debout-theme', choix) } catch {}
+  paintTheme();
+}
+function paintTheme() {
+  const dark = isDark();
+  $('themeColor').content = dark ? '#111111' : '#ffffff';
+  $('themeBtn').innerHTML = dark ? SUN : MOON; $('themeBtn').setAttribute('aria-label', dark ? 'Passer en mode clair' : 'Passer en mode sombre');
+}
+function toggleTheme() { theme(isDark() ? 'clair' : 'sombre'); renderHome() }
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
 /* ---------- voix ---------- */
 function say(txt) {
@@ -286,90 +621,168 @@ const $ = id => document.getElementById(id);
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
   if (id === 'settings') fillSettings();
-  if (id === 'setup') $('missionUrl').textContent = location.origin + location.pathname + '?mission=1';
+  if (id === 'setup') { $('missionUrl').textContent = location.origin + location.pathname + '?mission=1'; setTab(/android/i.test(navigator.userAgent) ? 'and' : 'ios') }
+  window.scrollTo(0, 0);
 }
 function goHome() { stopMission(); renderHome(); show('home') }
 
 function renderHome() {
   $('ver').textContent = APP_VERSION;
-  const s = streak(), sad = missedYesterday();
-  $('streak').textContent = s; $('streakLabel').textContent = s > 1 ? 'jours' : 'jour';
-  $('coachWrap').innerHTML = coachSVG(sad ? 0.25 : 0, sad ? 'sad' : 'happy', coachSize());
-  $('homeBubble').textContent = sad
-    ? `${cfg.name} est resté sur le canapé hier. Il t'attend.`
-    : s ? `${cfg.name} est fier de toi. ${s} jour${s > 1 ? 's' : ''} d'affilée !` : `Salut, moi c'est ${cfg.name}. Demain matin, c'est pompes.`;
-  const days = new Set(getDays()); let html = '';
-  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i);
-    html += `<div class="dot ${days.has(iso(d)) ? 'full' : ''}"></div>` }
-  $('week').innerHTML = html;
+  const s = streak(), sad = missedYesterday(), doneToday = getDays().includes(today());
+  $('streak').textContent = s; $('streakLabel').innerHTML = `${s > 1 ? 'jours' : 'jour'}<br>de suite`;
+  putCoach($('coachWrap'), sad ? 'boude' : 'content', 330, 230);
+  $('homeBubble').textContent = sad ? 'Où étais-tu hier, soldat ?'
+    : doneToday ? 'Repos, soldat. À demain.'
+    : s ? `${s} jour${s > 1 ? 's' : ''} de suite. Ne lâche rien !` : `Moi c'est ${cfg.name}. Demain, on se lève.`;
+  $('week').innerHTML = weekHTML();
 }
 
 /* ---------- réglages ---------- */
-let draftLines = {};                                    // répliques en cours d'édition, par mission
+let draftLines = {}, draftMode = 'cam', draftReps = 10;  // brouillon tant qu'on n'a pas enregistré
+const flip = b => b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true');
+const setToggle = (b, on) => b.setAttribute('aria-checked', on);
 function fillSettings() {
-  $('sName').value = cfg.name; $('sReps').value = cfg.reps; $('sMode').value = cfg.mode; $('sVoice').value = cfg.voice;
+  $('sName').value = cfg.name; draftReps = cfg.reps; $('sReps').textContent = draftReps;
+  setToggle($('sVoice'), cfg.voice === '1'); setToggle($('sDark'), isDark());
   draftLines = { lines: cfg.lines, linesHunt: cfg.linesHunt, linesMath: cfg.linesMath };
+  setMode(cfg.mode, true);
+}
+function setMode(m, init) {
+  if (!init) keepLines();
+  draftMode = m;
+  document.querySelectorAll('#sMode .seg').forEach(b => { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m) });
+  $('repsRow').style.display = (m === 'cam' || m === 'nez') ? '' : 'none';
   showLines();
 }
 // La zone de répliques suit la mission choisie
 function showLines() {
-  const k = LINE_KEY[$('sMode').value]; $('sLines').dataset.k = k; $('sLines').value = draftLines[k];
+  const k = LINE_KEY[draftMode]; $('sLines').dataset.k = k; $('sLines').value = draftLines[k];
   $('sLinesHelp').textContent = LINE_HELP[k];
 }
-function keepLines() { draftLines[$('sLines').dataset.k] = $('sLines').value }
+function keepLines() { if ($('sLines').dataset.k) draftLines[$('sLines').dataset.k] = $('sLines').value }
+function stepReps(d) { draftReps = Math.min(100, Math.max(1, draftReps + d)); $('sReps').textContent = draftReps }
 function saveSettings() {
-  cfg = { name: $('sName').value.trim() || DEFAULTS.name, reps: Math.max(1, +$('sReps').value || 10),
-          mode: $('sMode').value, voice: $('sVoice').value };
-  keepLines(); Object.assign(cfg, draftLines);
-  save('cfg', cfg); goHome();
+  keepLines();
+  cfg = { name: $('sName').value.trim() || DEFAULTS.name, reps: draftReps, mode: draftMode,
+          voice: $('sVoice').getAttribute('aria-checked') === 'true' ? '1' : '0', ...draftLines };
+  save('cfg', cfg); theme($('sDark').getAttribute('aria-checked') === 'true' ? 'sombre' : 'clair'); goHome();
+}
+
+/* ---------- mon réveil : iPhone / Android (textes de la v0.4) ---------- */
+const SETUP = {
+  ios: { install: "Safari, bouton Partager, « Sur l'écran d'accueil »",
+         steps: ['Raccourcis, onglet Automatisation, « + »', 'Choisis « Alarme », puis « Est arrêtée »', 'Coche « Exécuter immédiatement »', 'Action « Ouvrir les URL », colle le lien ci-dessous'] },
+  and: { install: "Menu Chrome, « Installer l'application »",
+         steps: ['Samsung : Modes et routines', 'Condition « Alarme fermée »', 'Action « Ouvrir une app ou un lien »', 'Colle le lien ci-dessous'] } };
+function setTab(t) {
+  $('tabIos').classList.toggle('on', t === 'ios'); $('tabAnd').classList.toggle('on', t === 'and');
+  $('installTxt').textContent = SETUP[t].install;
+  $('steps').innerHTML = SETUP[t].steps.map((s, i) => `<div class="card step"><b>${i + 1}</b><span>${s}</span></div>`).join('');
 }
 
 /* =====================================================================
-   LA MISSION : compter les pompes
+   LA MISSION : affichage commun
    ===================================================================== */
 let reps = 0, running = false, stream = null, landmarker = null, raf = 0, lastRepAt = 0, nagTimer = 0;
 
-async function startMission() {
+function segBar(el, n, total) {
+  el.classList.toggle('continu', total > 20);     // au-delà de 20 pompes : une barre continue
+  el.innerHTML = total > 20 ? `<i class="on" style="width:${(100 * n / total).toFixed(1)}%"></i>`
+    : Array.from({ length: total }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
+}
+const insec = t => String(t).replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');   // pas de « ! » seul en début de ligne
+function bubble(txt) { txt = insec(txt); $('mBubble').textContent = txt; $('mBubble').classList.toggle('long', txt.length > 14) }
+function status(txt) { txt = insec(txt); const s = $('mStatus'); s.textContent = txt; s.classList.toggle('small', txt.length > 12) }
+function vu(on) { $('mission').classList.toggle('ok', on) }   // plein = je te vois / trouvé
+function setCount(n) { $('mCount').textContent = n; $('mCount').classList.toggle('trois', String(n).length > 2) }
+
+/* --- le coach qui saute pendant les pompes (code/coach.js) --- */
+const saut = moteurSaut();
+let descente = 0, animRaf = 0, animPrev = 0, humeurMission = 'crie';
+function coachMission(humeur) {
+  humeurMission = humeur;
+  const options = coachOpts(humeur, { mission: true });
+  const { sol, pivot } = dessinCoach(options);
+  Object.assign(saut, { sol, pivot, muscle: options.muscle });
+  putCoach($('mCoach'), humeur, 206, 150, { mission: true });
+}
+function anim(t) {
+  const dt = animPrev ? (t - animPrev) / 1000 : 0; animPrev = t;
+  const z = $('mCoach'), r = saut.maj(dt, descente);
+  z.querySelector('.coach-corps')?.setAttribute('transform', r.corps);
+  z.querySelector('.chapeau')?.setAttribute('transform', r.chapeau);
+  z.querySelector('.ombre')?.setAttribute('rx', r.ombre);
+  z.querySelector('.bras-air')?.setAttribute('opacity', r.enAir ? 1 : 0);
+  z.querySelector('.bras-sol')?.setAttribute('opacity', r.enAir ? 0 : 1);
+  $('mHud').style.transform = `translateY(${r.ecran}px)`;
+  animRaf = requestAnimationFrame(anim);
+}
+function startAnim() { cancelAnimationFrame(animRaf); saut.zero(); descente = 0; animPrev = 0; animRaf = requestAnimationFrame(anim) }
+
+async function startMission(mode) {
+  closeQuit(); stopMission();
+  runMode = typeof mode === 'string' ? mode : cfg.mode;
   reps = 0; running = true; lastRepAt = Date.now();
-  if (cfg.mode === 'math') return startMath();
-  show('mission');
-  $('mission').classList.toggle('back', cfg.mode === 'objet');
-  $('mCount').textContent = cfg.mode === 'objet' ? `0/${goal()}` : '0';
-  $('mGoal').textContent = cfg.mode === 'objet' ? `${goal()} objets à me montrer pour arrêter ${cfg.name}` : `${cfg.reps} pompes pour arrêter ${cfg.name}`;
-  $('mCoach').innerHTML = coachSVG(0, 'yell');
-  if (cfg.mode !== 'objet') { const hello = pick(HELLO); $('mBubble').textContent = hello; say(hello) }
+  if (runMode === 'math') return startMath();
+  show('mission'); $('mErr').classList.remove('on');
+  $('mission').classList.toggle('back', runMode === 'objet');
+  $('mGoal').textContent = runMode === 'objet' ? `0/${goal()}` : `But : ${goal()}`;
+  setCount(0); segBar($('mBar'), 0, goal());
+  vu(false); status('…');
+  if (runMode === 'objet') putCoach($('mCoach'), 'crie', 190, 120);
+  else { coachMission('crie'); startAnim(); const hello = pick(HELLO); bubble(hello); say(hello) }
   nagTimer = setInterval(nag, 1000);
-  if (cfg.mode === 'nez') return startNose();
-  try { cfg.mode === 'objet' ? await startHunt() : await startCamera() }
+  if (runMode === 'nez') return startNose();
+  try { runMode === 'objet' ? await startHunt() : await startCamera() }
   catch (e) { console.warn(e); camError(e) }
 }
 
 // Si tu t'arrêtes plus de 6 s, le coach te relance
 function nag() {
-  if (!running) return;
-  if (Date.now() - lastRepAt > (cfg.mode === 'objet' ? 15000 : 6000)) {
-    const l = coachLine(LINE_KEY[cfg.mode]);
-    $('mBubble').textContent = l; $('mCoach').innerHTML = coachSVG(0, 'sad'); say(l); lastRepAt = Date.now();
+  if (!running || $('sheetBg').classList.contains('on')) return;
+  if (Date.now() - lastRepAt > (runMode === 'objet' ? 15000 : 6000)) {
+    const l = coachLine(LINE_KEY[runMode]);
+    bubble(l); say(l); lastRepAt = Date.now();
   }
 }
 
 function countRep() {
   if (!running) return;
-  reps++; lastRepAt = Date.now();
-  $('mCount').textContent = reps;
+  reps++; lastRepAt = Date.now(); pic = 0;
+  const last = reps >= goal();
+  setCount(reps); segBar($('mBar'), reps, goal());
   const c = CHEERS[reps - 1] || `${reps} !`;
-  $('mBubble').textContent = c; say(c);
+  bubble(c); say(c);
+  saut.sauter(last);
   if (navigator.vibrate) navigator.vibrate(60);
-  if (reps >= goal()) finish();
+  if (last) {
+    // victoire : on arrête de compter, on laisse 1,5 s au saut final
+    running = false; cancelAnimationFrame(raf); clearInterval(nagTimer); stopStream(); descente = 0;
+    vu(true); status('Victoire !'); coachMission('content');
+    setTimeout(finish, 1500);
+  }
 }
 
-/* --- mode 1 : nez sur l'écran (zéro IA, marche partout) --- */
+/* --- « Quitter » : on propose une porte de sortie avant d'abandonner --- */
+function askQuit() {
+  const s = streak(), math = runMode === 'math';
+  putCoach($('sheetCoach'), 'boude', 110, 92);
+  $('sheetMain').textContent = math ? 'Reprendre le calcul' : 'Passer au calcul mental';
+  $('sheetMain').onclick = math ? closeQuit : () => startMission('math');
+  $('sheetResume').style.display = math ? 'none' : '';
+  $('sheetGiveUp').textContent = s ? `Abandonner et perdre mes ${s} jour${s > 1 ? 's' : ''}` : 'Abandonner';
+  $('sheetBg').classList.add('on');
+}
+function closeQuit() { $('sheetBg').classList.remove('on') }
+
+/* --- mode 1 : nez sur l'écran (zéro IA, marche partout) : la mission pompes sans vidéo ni squelette --- */
 function startNose() {
-  $('cam').style.display = 'none'; $('skel').style.display = 'none'; $('mStatus').textContent = '';
-  $('mHint').textContent = "Téléphone au sol, sous ton visage. Touche l'écran avec le nez à chaque pompe.";
+  $('cam').style.display = 'none'; $('skel').style.display = 'none';
+  vu(true); status('Descends !');
+  bubble("Le nez sur l'écran à chaque pompe !");
   let last = 0;
   $('tapZone').onpointerdown = () => { if (Date.now() - last < 500) return; last = Date.now();
-    $('mCoach').innerHTML = coachSVG(1, 'yell'); setTimeout(() => running && ($('mCoach').innerHTML = coachSVG(0, 'yell')), 250); countRep() };
+    descente = 1; setTimeout(() => descente = 0, 200); countRep() };
 }
 
 /* --- mode 2 : caméra + détection du corps (MediaPipe Pose, tout reste sur le téléphone) --- */
@@ -385,20 +798,19 @@ async function makeLandmarker(delegate) {
 }
 
 async function startCamera() {
-  $('mErr').classList.remove('on');
-  $('mStatus').textContent = 'Démarrage de la caméra…'; $('mStatus').className = '';
-  $('mHint').textContent = 'Pose le téléphone au sol, à 1,5 m, face à toi. On doit voir tes épaules, coudes et mains.';
+  status('Caméra…');
+  bubble('Au sol, à 1,5 m !');
   const cam = $('cam'); cam.style.display = 'block'; $('skel').style.display = 'block';
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('nocam');
   stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
   cam.srcObject = stream; await cam.play();
   if (!landmarker) {
-    $('mStatus').textContent = 'Chargement du détecteur (1re fois : ~10 s)…';
+    status('Chargement…');
     try { landmarker = await makeLandmarker('GPU') }
     catch (e) { console.warn('GPU indispo, passage CPU', e); landmarker = await makeLandmarker('CPU') }
   }
   $('tapZone').onpointerdown = null;
-  calib = { frames: 0 }; phase = 'up'; lo = 1; hi = 0; lastSeen = 0;
+  calib = { frames: 0 }; phase = 'up'; lo = 1; hi = 0; lastSeen = 0; pic = 0;
   loop();
 }
 
@@ -406,13 +818,18 @@ function camError(e) {
   stopMission(); show('mission');
   const n = e && (e.name || e.message);
   $('mErrTxt').textContent =
-    n === 'NotAllowedError' ? "Tu as refusé l'accès à la caméra. Sur iPhone : Réglages > Safari > Caméra > Autoriser, puis réessaie."
-    : n === 'nocam' ? "Ce navigateur ne donne pas accès à la caméra. Ouvre l'app dans Safari (iPhone) ou Chrome (Android), en https."
-    : n === 'NotReadableError' ? "La caméra est déjà utilisée par une autre app. Ferme-la et réessaie."
-    : "Le détecteur de mouvements n'a pas pu se charger. Vérifie ta connexion (il faut internet la 1re fois) et réessaie.";
+    n === 'NotAllowedError' ? "Autorise-la, puis réessaie."
+    : n === 'nocam' ? "Ouvre l'app dans Safari (iPhone) ou Chrome (Android)."
+    : n === 'NotReadableError' ? "Une autre app l'utilise. Ferme-la, puis réessaie."
+    : "Le détecteur n'a pas pu se charger. Vérifie ta connexion, puis réessaie.";
+  putCoach($('errCoach'), 'boude', 200, 170);
   $('mErr').classList.add('on');
 }
-function useNose() { $('mErr').classList.remove('on'); running = true; lastRepAt = Date.now(); nagTimer = setInterval(nag, 1000); startNose() }
+function useNose() {
+  $('mErr').classList.remove('on'); runMode = 'nez'; running = true; reps = 0; lastRepAt = Date.now();
+  $('mGoal').textContent = `But : ${goal()}`; setCount(0); segBar($('mBar'), 0, goal());
+  coachMission('crie'); startAnim(); nagTimer = setInterval(nag, 1000); startNose();
+}
 
 // Angle au coude (épaule-coude-poignet), en degrés
 function angle(a, b, c) {
@@ -429,13 +846,14 @@ function drawSkeleton(p, ok) {
   const s = Math.max(c.width / v.videoWidth, c.height / v.videoHeight);
   const ox = (c.width - v.videoWidth * s) / 2, oy = (c.height - v.videoHeight * s) / 2;
   const P = i => [ox + p[i].x * v.videoWidth * s, oy + p[i].y * v.videoHeight * s];
-  ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.strokeStyle = ok ? '#7fd18b' : '#ffb27a';
+  const fg = cssVar('--fg'), bg = cssVar('--bg');
+  ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.strokeStyle = fg; ctx.setLineDash(ok ? [] : [10, 10]);
   for (const [a, b] of [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24]]) {
     if ((p[a].visibility ?? 1) < 0.3 || (p[b].visibility ?? 1) < 0.3) continue;
     const A = P(a), B = P(b); ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.stroke();
   }
-  ctx.fillStyle = '#fff';
-  for (const i of [0, 11, 12, 13, 14, 15, 16]) { if ((p[i].visibility ?? 1) < 0.3) continue; const [x, y] = P(i); ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill() }
+  ctx.setLineDash([]); ctx.lineWidth = 5; ctx.fillStyle = bg;
+  for (const i of [11, 12, 13, 14, 15, 16]) { if ((p[i].visibility ?? 1) < 0.3) continue; const [x, y] = P(i); ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.fill(); ctx.stroke() }
 }
 
 /* COMPTAGE — deux signaux, on prend le plus fiable :
@@ -443,7 +861,7 @@ function drawSkeleton(p, ok) {
    2. sinon (téléphone de face) → hauteur + largeur des épaules : quand tu descends vers le téléphone,
       tes épaules baissent à l'écran et grossissent. On calibre en continu le min et le max.
    Une pompe = descendre au-delà de 70 % de l'amplitude PUIS remonter sous 30 %. */
-let phase = 'up', lo = 1, hi = 0, calib = { frames: 0 }, lastSeen = 0, lastVideoTime = -1;
+let phase = 'up', lo = 1, hi = 0, calib = { frames: 0 }, lastSeen = 0, lastVideoTime = -1, pic = 0;
 const DEBUG = new URLSearchParams(location.search).has('debug');   // ?debug=1 affiche les chiffres
 function loop() {
   if (!running || !landmarker) return;
@@ -468,16 +886,20 @@ function loop() {
         lo = Math.min(lo + (sig - lo) * 0.002, sig); hi = Math.max(hi + (sig - hi) * 0.002, sig);
         down = hi - lo > 0.06 ? (sig - lo) / (hi - lo) : 0; src = `épaules ${(hi - lo).toFixed(2)}`;
       }
-      if (calib.frames < 15) { calib.frames++; $('mStatus').textContent = 'Corps détecté, mets-toi en position haute…' }
+      descente = down;                                       // le coach suit ta descente
+      if (calib.frames < 15) { calib.frames++; vu(false); status('En position !') }
       else {
-        $('mStatus').textContent = phase === 'up' ? 'Je te vois ✓ Descends !' : 'Je te vois ✓ Remonte !'; $('mStatus').className = 'ok';
+        vu(true); status(phase === 'up' ? 'Descends !' : 'Remonte !');
+        if (phase === 'up') pic = Math.max(pic, down);
         if (phase === 'up' && down > 0.7) phase = 'down';
         else if (phase === 'down' && down < 0.3) { phase = 'up'; countRep() }
+        // pompe pas assez basse (ne compte pas, n'enlève rien) : le coach râle
+        else if (phase === 'up' && down < 0.15) { if (pic > 0.3 && pic < 0.7) { bubble('Plus bas !'); saut.raler() } pic = 0 }
       }
-      $('mCoach').innerHTML = coachSVG(down, 'yell');               // le coach t'imite
       $('mDebug').textContent = DEBUG ? `${src} · descente ${(down * 100).toFixed(0)} %` : '';
     } else if (Date.now() - lastSeen > 800) {
-      $('mStatus').textContent = 'Je ne te vois pas : recule, épaules et bras dans le cadre'; $('mStatus').className = '';
+      vu(false); status('Recule !'); descente = 0;
+      if ($('mBubble').textContent !== "T'es où ?") bubble("T'es où ?");
     }
   }
   raf = requestAnimationFrame(loop);
@@ -486,46 +908,47 @@ function loop() {
 /* =====================================================================
    MISSION CALCUL MENTAL (sans caméra)
    ===================================================================== */
-let qAnswer = 0, qInput = '';
+let qAnswer = 0, qInput = '', busy = false;
+function qBubble(t, humeur) { $('qBubble').textContent = t; putCoach($('qCoach'), humeur, 110, 84) }
 function newQuestion() {
   const r = () => MATH.min + Math.floor(Math.random() * (MATH.max - MATH.min + 1));
   let a = r(), b = r(); const plus = Math.random() < 0.5;
   if (!plus && b > a) [a, b] = [b, a];                    // pas de résultat négatif
   qAnswer = plus ? a + b : a - b; qInput = '';
-  $('qText').textContent = `${a} ${plus ? '+' : '−'} ${b}`; $('qAns').textContent = '';
-  $('qCount').textContent = `${reps}/${MATH.count}`;
+  $('qText').textContent = `${a} ${plus ? '+' : '–'} ${b}`; setAns('', '');
+  $('qCount').textContent = `${reps}/${MATH.count}`; segBar($('qBar'), reps, MATH.count);
 }
+const CHECK = '<svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5L9.5 18L20 6.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function setAns(txt, state) { const a = $('qAns'); a.className = state; a.innerHTML = txt + (state === 'good' ? CHECK : '') }
 function startMath() {
-  show('math'); running = true; lastRepAt = Date.now();
-  $('qCoach').innerHTML = coachSVG(0, 'yell', 0.6);
-  const hello = 'Pas de pompes ? Alors ton cerveau va bosser !'; $('qBubble').textContent = hello; say(hello);
-  $('keys').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, 'OK']
-    .map(k => `<button class="${k === 'OK' ? 'ok' : ''}" data-k="${k}">${k}</button>`).join('');
-  $('keys').onclick = e => { const k = e.target.dataset.k; if (k !== undefined) key(k) };
+  show('math'); running = true; busy = false; lastRepAt = Date.now();
+  qBubble('Réfléchis, soldat !', 'crie'); say('Pas de pompes ? Alors ton cerveau va bosser !');
+  $('keys').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'Effacer', 0, 'OK']
+    .map(k => `<button class="${k === 'OK' ? 'ok' : k === 'Effacer' ? 'del' : ''}" data-k="${k}">${k}</button>`).join('');
+  $('keys').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (k !== undefined) key(k) };
   newQuestion();
 }
 function key(k) {
-  if (!running) return;
-  if (k === '⌫') qInput = qInput.slice(0, -1);
+  if (!running || busy) return;
+  if (k === 'Effacer') qInput = qInput.slice(0, -1);
   else if (k === 'OK') return check();
   else if (qInput.length < 4) qInput += k;
-  $('qAns').textContent = qInput;
+  setAns(qInput, '');
 }
 function check() {
   if (qInput === '') return;
   if (+qInput === qAnswer) {
-    reps++; const c = reps < MATH.count ? pick(['Juste !', 'Bien vu !', 'Ça se réveille !']) : 'Parfait !';
-    $('qBubble').textContent = c; say(c); $('qCoach').innerHTML = coachSVG(0, 'happy', 0.6);
+    reps++; const c = reps < MATH.count ? 'Exact ! Au suivant.' : 'Parfait !';
+    qBubble(c, 'content'); say(c); setAns(qInput, 'good');
+    $('qCount').textContent = `${reps}/${MATH.count}`; segBar($('qBar'), reps, MATH.count);
     if (navigator.vibrate) navigator.vibrate(60);
-    if (reps >= MATH.count) return finish();
-    newQuestion();
+    if (reps >= MATH.count) { running = false; return setTimeout(finish, 600) }
   } else {
-    const l = `${coachLine('linesMath')} C'était ${qAnswer}.`;
-    $('qBubble').textContent = l; say(l); $('qCoach').innerHTML = coachSVG(0, 'sad', 0.6);
-    $('qAns').classList.add('shake'); setTimeout(() => $('qAns').classList.remove('shake'), 400);
+    const l = coachLine('linesMath');
+    qBubble(l, 'crie'); say(`${l} C'était ${qAnswer}.`); setAns(qInput, 'faux');
     if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
-    newQuestion();                                         // nouveau calcul : pas de devinette
   }
+  busy = true; setTimeout(() => { busy = false; running && newQuestion() }, 700);   // nouveau calcul : pas de devinette
 }
 
 /* =====================================================================
@@ -543,18 +966,23 @@ function nextTarget() {
   const left = OBJECTS.filter(o => !found.includes(o.id));
   target = pick(left); seen = 0;
   const t = `Va me chercher ${target.fr} !`;
-  $('mBubble').textContent = t; say(t); $('mStatus').textContent = `Montre-moi : ${target.fr}`; $('mStatus').className = '';
+  bubble('Cherche !'); say(t); $('mWord').textContent = target.big; fitWord(); status('Cherche !'); vu(false);
+  putCoach($('mCoach'), 'crie', 190, 120);
+}
+// le mot géant (UNE TASSE) rétrécit s'il est trop long pour l'écran
+function fitWord() {
+  const w = $('mWord'); w.style.fontSize = ''; w.style.lineHeight = ''; let f = 92;
+  while ((w.scrollHeight > 180 || w.scrollWidth > w.clientWidth) && f > 36) { f -= 4; w.style.fontSize = f + 'px'; w.style.lineHeight = (f * .92) + 'px' }
 }
 async function startHunt() {
-  $('mErr').classList.remove('on');
-  $('mStatus').textContent = 'Démarrage de la caméra…'; $('mStatus').className = '';
-  $('mHint').textContent = "Lève-toi, trouve l'objet dans la maison et montre-le bien à la caméra.";
+  status('Caméra…'); bubble('Debout !');
+  $('mWord').textContent = '';
   const cam = $('cam'); cam.style.display = 'block'; $('skel').style.display = 'block';
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('nocam');
   stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
   cam.srcObject = stream; await cam.play();
   if (!detector) {
-    $('mStatus').textContent = 'Chargement du détecteur (1re fois : ~10 s)…';
+    status('Chargement…');
     try { detector = await makeDetector('GPU') } catch (e) { console.warn('GPU indispo, passage CPU', e); detector = await makeDetector('CPU') }
   }
   found = []; $('tapZone').onpointerdown = null;
@@ -565,12 +993,18 @@ function drawBoxes(dets) {
   c.width = c.clientWidth; c.height = c.clientHeight; ctx.clearRect(0, 0, c.width, c.height);
   const s = Math.max(c.width / v.videoWidth, c.height / v.videoHeight);
   const ox = (c.width - v.videoWidth * s) / 2, oy = (c.height - v.videoHeight * s) / 2;
-  ctx.lineWidth = 5; ctx.font = '600 16px Outfit';
+  const fg = cssVar('--fg'), bg = cssVar('--bg');
   for (const d of dets) {
     const b = d.boundingBox, cat = d.categories[0], ok = cat.categoryName === target?.id;
-    ctx.strokeStyle = ok ? '#7fd18b' : 'rgba(255,255,255,.6)';
-    ctx.strokeRect(ox + b.originX * s, oy + b.originY * s, b.width * s, b.height * s);
-    if (DEBUG || ok) { ctx.fillStyle = ctx.strokeStyle; ctx.fillText(`${ok ? '✓ ' : ''}${cat.categoryName} ${(cat.score * 100).toFixed(0)}%`, ox + b.originX * s + 6, oy + b.originY * s + 20) }
+    const x = ox + b.originX * s, y = oy + b.originY * s, w = b.width * s, h = b.height * s;
+    // bon objet = cadre 10 px plein + étiquette inversée « tasse ✓ » ; autres = cadre 2 px pointillé
+    ctx.strokeStyle = fg; ctx.lineWidth = ok ? 10 : 2; ctx.setLineDash(ok ? [] : [8, 6]); ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
+    const label = ok ? `${target.mot} ✓` : (COCO_FR[cat.categoryName] || (DEBUG ? cat.categoryName : ''));
+    if (!label) continue;
+    ctx.font = ok ? '900 30px Inter, Arial' : '500 18px Inter, Arial';
+    const tw = ctx.measureText(label).width + 16, th = ok ? 42 : 26;
+    ctx.fillStyle = ok ? fg : bg; ctx.fillRect(x, ok ? y + h : y - th, tw, th);
+    ctx.fillStyle = ok ? bg : fg; ctx.fillText(label, x + 8, ok ? y + h + 31 : y - 7);
   }
 }
 function huntLoop() {
@@ -582,11 +1016,12 @@ function huntLoop() {
     drawBoxes(dets);
     const hit = dets.some(d => d.categories[0].categoryName === target.id && d.categories[0].score > 0.5);
     seen = hit ? seen + 1 : Math.max(0, seen - 1);
-    if (hit) { $('mStatus').textContent = `Je vois ${target.fr}… garde-le !`; $('mStatus').className = 'ok' }
+    if (hit && seen === 1) { status('Trouvé !'); vu(true); bubble(target.big.startsWith('une') ? "C'est elle !" : "C'est lui !"); putCoach($('mCoach'), 'content', 190, 120) }
+    else if (!hit && seen === 0 && $('mStatus').textContent !== 'Cherche !') { status('Cherche !'); vu(false); bubble('Plus vite !'); putCoach($('mCoach'), 'crie', 190, 120) }
     $('mDebug').textContent = DEBUG ? `${dets.map(d => d.categories[0].categoryName).join(', ') || 'rien'} · ${seen}/${HUNT.holdFrames}` : '';
     if (seen >= HUNT.holdFrames) {
       found.push(target.id); reps++; lastRepAt = Date.now();
-      $('mCount').textContent = `${reps}/${HUNT.count}`;
+      $('mGoal').textContent = `${reps}/${HUNT.count}`;
       if (navigator.vibrate) navigator.vibrate(60);
       if (reps >= HUNT.count) { say('Trouvé ! Mission terminée.'); return finish() }
       say('Trouvé !'); setTimeout(nextTarget, 900); seen = -30;        // petite pause avant le suivant
@@ -595,46 +1030,63 @@ function huntLoop() {
   raf = requestAnimationFrame(huntLoop);
 }
 
+function stopStream() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null } }
 function stopMission() {
-  running = false; cancelAnimationFrame(raf); clearInterval(nagTimer); $('mission').classList.remove('back');
-  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null }
-  $('tapZone').onpointerdown = null; phase = 'up'; lo = 1; hi = 0;
-  const c = $('skel'); c.getContext('2d').clearRect(0, 0, c.width, c.height); $('mStatus').textContent = ''; $('mDebug').textContent = '';
+  running = false; cancelAnimationFrame(raf); cancelAnimationFrame(animRaf); clearInterval(nagTimer);
+  $('mission').classList.remove('back', 'ok'); $('mHud').style.transform = '';
+  stopStream();
+  $('tapZone').onpointerdown = null; phase = 'up'; lo = 1; hi = 0; pic = 0; descente = 0;
+  const c = $('skel'); c.getContext('2d').clearRect(0, 0, c.width, c.height); $('mDebug').textContent = '';
 }
 
+/* =====================================================================
+   MISSION ACCOMPLIE : série, niveaux, image de partage
+   ===================================================================== */
 function finish() {
-  stopMission();
+  stopMission(); closeQuit();
   const days = new Set(getDays()); days.add(today()); save('days', [...days].sort().slice(-400));
-  const h = new Date().toTimeString().slice(0, 5);
-  const fin = `${cfg.name} est fier de toi !`; say(fin);
-  $('doneCoach').innerHTML = coachSVG(0, 'happy', coachSize());
+  // totaux (niveaux du coach) : +1 sur le type de mission réussi
+  const t = getTotaux(), k = TOTAL_DE[runMode], avant = niveau(t[k]);
+  t[k]++; save('totaux', t);
+  const apres = niveau(t[k]), titre = TITRES[{ pompes: 'muscle', calcul: 'tete', chasse: 'sac' }[k]][apres];
+  const now = new Date(), h = `${now.getHours()} h ${String(now.getMinutes()).padStart(2, '0')}`;
+  const s = streak();
+  say(apres > avant ? `Promu ${titre} !` : `${cfg.name} est fier de toi !`);
+  $('doneTitle').textContent = apres > avant ? `Promu : ${titre}` : 'Mission accomplie';
+  putCoach($('doneCoach'), 'content', 300, 170);
   $('doneReps').textContent = reps;
-  $('doneTxt').textContent = `${UNITS[cfg.mode]} à ${h}. Série : ${streak()} jour${streak() > 1 ? 's' : ''}.`;
-  save('last', { reps, h });
+  $('doneTxt').textContent = `${UNITS[runMode]} à ${h}`;
+  $('doneStreak').textContent = `${s} jour${s > 1 ? 's' : ''} de suite`;
+  $('doneWeek').innerHTML = weekHTML();
+  save('last', { reps, h, mode: runMode });
   show('done');
+  // l'image se prépare tout de suite : le partage part dès le tap
+  const o = coachOpts('content');
+  preparerPartage({ nombre: reps, unite: UNITS[runMode], heure: h, serie: s, jours: last7(), medailles: o.medailles, muscle: o.muscle, tete: o.tete, sac: o.sac });
 }
 
-async function share() {
-  const l = load('last', { reps, h: '' });
-  const txt = `${l.reps} ${UNITS[cfg.mode]} à ${l.h} pour arrêter mon réveil. Série : ${streak()} jours avec ${cfg.name}. Tu tiens combien de matins ?`;
-  const url = location.origin + location.pathname;
-  if (navigator.share) { try { await navigator.share({ text: txt, url }) } catch {} }
-  else { await navigator.clipboard.writeText(txt + ' ' + url); alert('Copié !') }
+async function copyUrl() {
+  try { await navigator.clipboard.writeText($('missionUrl').textContent); $('copyBtn').textContent = 'Copié ✓' }
+  catch { $('copyBtn').textContent = 'Sélectionne le lien ci-dessus' }
+  setTimeout(() => $('copyBtn').textContent = 'Copier le lien', 2000);
 }
-async function copyUrl() { await navigator.clipboard.writeText($('missionUrl').textContent); $('missionUrl').textContent += '  ✓ copié' }
 
 /* boutons appelés depuis le HTML */
-if (DEBUG) window.__debout = { setLandmarker: l => { landmarker = l }, setDetector: d => { detector = d } };   // pour les tests
-Object.assign(window, { useNose, startMission, show, goHome, saveSettings, share, copyUrl });
+if (DEBUG) window.__debout = { setLandmarker: l => { landmarker = l }, setDetector: d => { detector = d }, finish, askQuit };   // pour les tests
+Object.assign(window, { useNose, startMission, show, goHome, saveSettings, partager, copyUrl, toggleTheme, askQuit, closeQuit, flip, stepReps, setTab });
 
 /* ---------- démarrage ---------- */
-$('sMode').onchange = showLines; $('sLines').oninput = keepLines;
+document.querySelectorAll('#sMode .seg').forEach(b => b.onclick = () => setMode(b.dataset.m));
+$('sLines').oninput = keepLines;
+paintTheme();
 renderHome();
 if (new URLSearchParams(location.search).has('mission')) {
   // Ouvert par le raccourci du réveil : un tap est requis pour autoriser son et caméra
-  $('homeBubble').textContent = `${cfg.name} : DEBOUT ! Touche le bouton orange.`;
+  $('homeBubble').textContent = 'DEBOUT, SOLDAT ! Lance ta mission.';
+  putCoach($('coachWrap'), 'crie', 330, 230);
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
 </script>
 </body>
 </html>
