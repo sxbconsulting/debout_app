@@ -498,7 +498,7 @@ function telecharger() {
    DEBOUT ! — réveil à mission. HTML unique + JS vanilla + localStorage.
    Les lignes marquées « PERSONNALISE » sont celles que les étudiants modifient.
    ===================================================================== */
-const APP_VERSION = 'v1.0.2';
+const APP_VERSION = 'v1.0.3';
 const KEY = 'debout_v1_';                      // préfixe des clés localStorage (ne pas changer : données existantes)
 
 /* ---------- PERSONNALISE : réglages par défaut du coach ---------- */
@@ -738,7 +738,7 @@ async function startMission(mode) {
   nagTimer = setInterval(nag, 1000);
   if (runMode === 'nez') return startNose();
   try { runMode === 'objet' ? await startHunt() : await startCamera() }
-  catch (e) { console.warn(e); camError(e) }
+  catch (e) { console.warn(e); if (running) camError(e) }
 }
 
 // Si tu t'arrêtes plus de 6 s, le coach te relance
@@ -793,6 +793,16 @@ function startNose() {
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
+// Le détecteur se télécharge (≈ 10 Mo la première fois). Au-delà de 40 s, on arrête d'attendre.
+const avecDelai = (promesse, ms = 40000) => Promise.race([promesse, new Promise((_, non) => setTimeout(() => non(new Error('lent')), ms))]);
+async function chargerPose() {
+  try { return await makeLandmarker(surCPU ? 'CPU' : 'GPU') }
+  catch (e) { console.warn('GPU indispo, passage CPU', e); surCPU = true; return makeLandmarker('CPU') }
+}
+async function chargerObjets() {
+  try { return await makeDetector('GPU') } catch (e) { console.warn('GPU indispo, passage CPU', e); return makeDetector('CPU') }
+}
+
 async function makeLandmarker(delegate) {
   const { PoseLandmarker, FilesetResolver } = await import(MP);
   const vision = await FilesetResolver.forVisionTasks(MP + '/wasm');
@@ -806,13 +816,13 @@ async function startCamera() {
   bubble('Au sol, à 1,5 m !');
   const cam = $('cam'); cam.style.display = 'block'; $('skel').style.display = 'block';
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('nocam');
+  const charge = landmarker ? null : avecDelai(chargerPose());   // on télécharge pendant que la caméra s'ouvre
+  charge?.catch(() => {});
   stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
   cam.srcObject = stream; await cam.play();
-  if (!landmarker) {
-    status('Chargement…');
-    try { landmarker = await makeLandmarker(surCPU ? 'CPU' : 'GPU') }
-    catch (e) { console.warn('GPU indispo, passage CPU', e); surCPU = true; landmarker = await makeLandmarker('CPU') }
-  }
+  if (!running) return stopStream();                    // quitté pendant l'ouverture
+  if (charge) { status('Chargement…'); landmarker = await charge }
+  if (!running) return;
   $('tapZone').onpointerdown = null;
   calib = { frames: 0 }; phase = 'up'; lo = 1; hi = 0; lastSeen = 0; pic = 0; prochaine = 0; mesures = [];
   loop();
@@ -851,6 +861,7 @@ function camError(e) {
     n === 'NotAllowedError' ? "Autorise-la, puis réessaie."
     : n === 'nocam' ? "Ouvre l'app dans Safari (iPhone) ou Chrome (Android)."
     : n === 'NotReadableError' ? "Une autre app l'utilise. Ferme-la, puis réessaie."
+    : n === 'lent' ? "Le détecteur met trop de temps à arriver. Passe en Wi-Fi, puis réessaie."
     : "Le détecteur n'a pas pu se charger. Vérifie ta connexion, puis réessaie.";
   putCoach($('errCoach'), 'boude', 200, 170);
   $('mErr').classList.add('on');
@@ -1014,12 +1025,13 @@ async function startHunt() {
   $('mWord').textContent = '';
   const cam = $('cam'); cam.style.display = 'block'; $('skel').style.display = 'block';
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('nocam');
+  const charge = detector ? null : avecDelai(chargerObjets());
+  charge?.catch(() => {});
   stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
   cam.srcObject = stream; await cam.play();
-  if (!detector) {
-    status('Chargement…');
-    try { detector = await makeDetector('GPU') } catch (e) { console.warn('GPU indispo, passage CPU', e); detector = await makeDetector('CPU') }
-  }
+  if (!running) return stopStream();                    // quitté pendant l'ouverture
+  if (charge) { status('Chargement…'); detector = await charge }
+  if (!running) return;
   found = []; $('tapZone').onpointerdown = null;
   nextTarget(); huntLoop();
 }
