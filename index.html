@@ -57,8 +57,8 @@
 
   /* ===== MISSION CAMÉRA (pompes et chasse) ===== */
   #mission{position:fixed;inset:0;max-width:none;padding:0;background:var(--bg);gap:0;z-index:10}
-  /* vidéo en noir et blanc, bien visible (tu dois te voir) : la détection lit la vidéo brute, le filtre ne la touche pas */
-  #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);filter:grayscale(1) contrast(1.1)}
+  /* vidéo en couleur, bien visible : tu dois te voir */
+  #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
   #skel{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);z-index:1;pointer-events:none}
   #mission.back #cam,#mission.back #skel{transform:none}
   #frame{position:absolute;inset:0;border:var(--cadre) dashed var(--fg);pointer-events:none;z-index:5}
@@ -505,7 +505,7 @@ function telecharger() {
    DEBOUT ! — réveil à mission. HTML unique + JS vanilla + localStorage.
    Les lignes marquées « PERSONNALISE » sont celles que les étudiants modifient.
    ===================================================================== */
-const APP_VERSION = 'v1.1.1';
+const APP_VERSION = 'v1.1.2';
 const KEY = 'debout_v1_';                      // préfixe des clés localStorage (ne pas changer : données existantes)
 
 /* ---------- PERSONNALISE : réglages par défaut du coach ---------- */
