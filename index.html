@@ -164,7 +164,10 @@
 <section id="home" class="screen on">
   <div class="bar">
     <h1>Debout !</h1>
-    <button class="iconBtn" id="themeBtn" onclick="toggleTheme()" aria-label="Changer de thème"></button>
+    <div style="display:flex;gap:10px">
+      <button class="iconBtn" onclick="show('partageApp')" aria-label="Partager l'app (QR code)"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6"><rect x="2.5" y="2.5" width="8" height="8" rx="1"/><rect x="15.5" y="2.5" width="8" height="8" rx="1"/><rect x="2.5" y="15.5" width="8" height="8" rx="1"/></g><g fill="currentColor"><rect x="5.5" y="5.5" width="2" height="2"/><rect x="18.5" y="5.5" width="2" height="2"/><rect x="5.5" y="18.5" width="2" height="2"/><rect x="15" y="15" width="3.5" height="3.5"/><rect x="20" y="20" width="3.5" height="3.5"/><rect x="20" y="15" width="3.5" height="3.5"/><rect x="15" y="20" width="3.5" height="3.5"/></g></svg></button>
+      <button class="iconBtn" id="themeBtn" onclick="toggleTheme()" aria-label="Changer de thème"></button>
+    </div>
   </div>
   <div id="homeStage">
     <div id="coachWrap"></div>
@@ -245,6 +248,17 @@
   <button class="btn" id="coupeSecours" onclick="couperSecours()" style="display:none">Couper le réveil de secours</button>
   <button class="btn" id="shareBtn" onclick="partager()">Partager ma victoire</button>
   <button class="link" onclick="goHome()">Retour</button>
+</section>
+
+<!-- ================= PARTAGER L'APP (QR code) ================= -->
+<section id="partageApp" class="screen">
+  <div class="head"><button class="link" onclick="goHome()">Retour</button><h2>Partager l'app</h2><span></span></div>
+  <p style="font-size:20px;font-weight:700;text-align:center;margin:8px 0 0">Scanne pour installer Debout !</p>
+  <!-- QR toujours noir sur blanc, même en mode sombre : les lecteurs le lisent mieux -->
+  <div id="qrBox" style="align-self:center;background:#fff;border-radius:16px;padding:16px;width:min(300px,80vw);aspect-ratio:1;display:flex;align-items:center;justify-content:center"></div>
+  <p id="appUrl" style="text-align:center;font-size:16px;font-weight:500;word-break:break-all;margin:0"></p>
+  <div style="flex:1"></div>
+  <button class="btn" onclick="partagerLien()" id="shareLinkBtn">Envoyer le lien</button>
 </section>
 
 <!-- ================= MON RÉVEIL ================= -->
@@ -505,7 +519,7 @@ function telecharger() {
    DEBOUT ! — réveil à mission. HTML unique + JS vanilla + localStorage.
    Les lignes marquées « PERSONNALISE » sont celles que les étudiants modifient.
    ===================================================================== */
-const APP_VERSION = 'v1.1.3';
+const APP_VERSION = 'v1.2';
 const KEY = 'debout_v1_';                      // préfixe des clés localStorage (ne pas changer : données existantes)
 
 /* ---------- PERSONNALISE : réglages par défaut du coach ---------- */
@@ -632,6 +646,7 @@ const $ = id => document.getElementById(id);
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
   if (id === 'settings') fillSettings();
+  if (id === 'partageApp') afficherQR();
   if (id === 'setup') { $('missionUrl').textContent = location.origin + location.pathname + '?mission=1'; setTab(/android/i.test(navigator.userAgent) ? 'and' : 'ios') }
   window.scrollTo(0, 0);
 }
@@ -1177,6 +1192,31 @@ function finish() {
   preparerPartage({ nombre: reps, unite: UNITS[runMode], heure: h, serie: s, jours: last7(), medailles: o.medailles, muscle: o.muscle, tete: o.tete, sac: o.sac });
 }
 
+/* ---------- partager l'app : QR code de l'adresse de l'app (bibliothèque chargée à la demande) ---------- */
+const adresseApp = () => location.origin + location.pathname.replace(/index\.html$/, '');
+function chargerQR() {
+  if (window.qrcode) return Promise.resolve();
+  return new Promise((ok, non) => { const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; sc.onload = ok; sc.onerror = non; document.head.appendChild(sc) });
+}
+async function afficherQR() {
+  const url = adresseApp(); $('appUrl').textContent = url.replace(/^https?:\/\//, '');
+  const box = $('qrBox');
+  try {
+    await chargerQR();
+    const q = qrcode(0, 'M'); q.addData(url); q.make();
+    const n = q.getModuleCount(); let d = '';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+    box.innerHTML = `<svg viewBox="0 0 ${n} ${n}" width="100%" height="100%" role="img" aria-label="QR code de ${url}" shape-rendering="crispEdges"><path d="${d}" fill="#111"/></svg>`;
+  } catch { box.innerHTML = '<p style="color:#111;font-size:17px;font-weight:700;text-align:center">Pas de réseau : envoie le lien ci-dessous.</p>' }
+}
+async function partagerLien() {
+  const url = adresseApp();
+  if (navigator.share) { try { await navigator.share({ title: 'Debout !', text: 'Le réveil qui exige une mission', url }); return } catch (e) { if (e.name === 'AbortError') return } }
+  try { await navigator.clipboard.writeText(url); $('shareLinkBtn').textContent = 'Lien copié ✓' } catch { $('shareLinkBtn').textContent = 'Copie le lien ci-dessus' }
+  setTimeout(() => $('shareLinkBtn').textContent = 'Envoyer le lien', 2000);
+}
+
 async function copyUrl() {
   try { await navigator.clipboard.writeText($('missionUrl').textContent); $('copyBtn').textContent = 'Copié ✓' }
   catch { $('copyBtn').textContent = 'Sélectionne le lien ci-dessus' }
@@ -1185,7 +1225,7 @@ async function copyUrl() {
 
 /* boutons appelés depuis le HTML */
 if (DEBUG) window.__debout = { setLandmarker: l => { landmarker = l }, setDetector: d => { detector = d }, finish, askQuit, sonne: () => !!sireneOsc };   // pour les tests
-Object.assign(window, { setSecours, couperSecours, useNose, startMission, show, goHome, saveSettings, partager, copyUrl, toggleTheme, askQuit, closeQuit, flip, stepReps, setTab });
+Object.assign(window, { partagerLien, setSecours, couperSecours, useNose, startMission, show, goHome, saveSettings, partager, copyUrl, toggleTheme, askQuit, closeQuit, flip, stepReps, setTab });
 
 /* ---------- démarrage ---------- */
 document.querySelectorAll('#sMode .seg').forEach(b => b.onclick = () => setMode(b.dataset.m));
