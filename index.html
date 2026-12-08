@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Debout ! Le réveil qui exige une mission</title>
 <meta name="theme-color" content="#ffffff" id="themeColor">
 <link rel="manifest" href="manifest.webmanifest">
@@ -23,6 +23,10 @@
   :root[data-theme="sombre"]{--bg:#111111;--fg:#ffffff;--soft:#d9d9d9}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{height:100%;background:var(--bg)}
+  /* pas de zoom au double tap (les taps rapides servent au mode nez et au clavier du calcul) */
+  html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+  *{-webkit-tap-highlight-color:transparent}
+  button,.btn,.seg,.toggle,#tapZone{touch-action:manipulation;-webkit-user-select:none;user-select:none}
   body{font-family:Inter,Arial,sans-serif;color:var(--fg);max-width:480px;margin:0 auto;
        padding:var(--haut) 20px var(--bas)}
   .btn:focus-visible,button:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
@@ -519,7 +523,7 @@ function telecharger() {
    DEBOUT ! — réveil à mission. HTML unique + JS vanilla + localStorage.
    Les lignes marquées « PERSONNALISE » sont celles que les étudiants modifient.
    ===================================================================== */
-const APP_VERSION = 'v1.2';
+const APP_VERSION = 'v1.2.1';
 const KEY = 'debout_v1_';                      // préfixe des clés localStorage (ne pas changer : données existantes)
 
 /* ---------- PERSONNALISE : réglages par défaut du coach ---------- */
