@@ -57,8 +57,8 @@
 
   /* ===== MISSION CAMÉRA (pompes et chasse) ===== */
   #mission{position:fixed;inset:0;max-width:none;padding:0;background:var(--bg);gap:0;z-index:10}
-  /* vidéo en noir et blanc à 35 % : la détection lit la vidéo brute, le filtre ne la touche pas */
-  #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);filter:grayscale(1);opacity:.35}
+  /* vidéo en noir et blanc, bien visible (tu dois te voir) : la détection lit la vidéo brute, le filtre ne la touche pas */
+  #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);filter:grayscale(1) contrast(1.1)}
   #skel{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);z-index:1;pointer-events:none}
   #mission.back #cam,#mission.back #skel{transform:none}
   #frame{position:absolute;inset:0;border:var(--cadre) dashed var(--fg);pointer-events:none;z-index:5}
@@ -68,9 +68,10 @@
         padding:var(--haut) 24px var(--bas)}
   #mHud .btn,#mHud button{pointer-events:auto}
   #mGoal{background:var(--bg);padding:0 8px;font-size:40px;font-weight:900;line-height:48px}
-  #mCount{font-size:260px;font-weight:900;line-height:200px;height:200px;text-align:center;letter-spacing:-8px}
-  #mCount.trois{font-size:180px}
-  #mWord{display:none;font-size:92px;font-weight:900;line-height:84px;text-align:center;text-transform:uppercase;letter-spacing:-2px;width:100%;min-width:0;max-width:100%;overflow:hidden}
+  /* compteur et mot sur une pastille : le milieu de l'écran reste libre pour la vidéo */
+  #mCount{align-self:center;background:var(--bg);border-radius:16px;padding:0 18px;font-size:120px;font-weight:900;line-height:112px;height:112px;text-align:center;letter-spacing:-4px}
+  #mCount.trois{font-size:96px}
+  #mWord{display:none;align-self:center;background:var(--bg);border-radius:12px;padding:4px 12px;font-size:44px;font-weight:900;line-height:44px;text-align:center;text-transform:uppercase;letter-spacing:-1px;max-width:100%;min-width:0;overflow:hidden}
   #mission.back #mCount,#mission.back #mBar{display:none}
   #mission.back #mWord{display:block}
   .segbar{display:flex;gap:5px}
@@ -504,7 +505,7 @@ function telecharger() {
    DEBOUT ! — réveil à mission. HTML unique + JS vanilla + localStorage.
    Les lignes marquées « PERSONNALISE » sont celles que les étudiants modifient.
    ===================================================================== */
-const APP_VERSION = 'v1.1';
+const APP_VERSION = 'v1.1.1';
 const KEY = 'debout_v1_';                      // préfixe des clés localStorage (ne pas changer : données existantes)
 
 /* ---------- PERSONNALISE : réglages par défaut du coach ---------- */
@@ -792,7 +793,8 @@ function alarmeDebut() {
 }
 function alarmeFin() {
   clearInterval(alarmeTimer); alarmeTimer = 0; sirene(false); depuisReveil = false;
-  if (location.search) history.replaceState(null, '', location.pathname);   // la prochaine mission ne sonnera pas
+  const u = new URL(location.href);                       // la prochaine mission ne sonnera pas
+  if (u.searchParams.has('mission')) { u.searchParams.delete('mission'); history.replaceState(null, '', u) }
 }
 
 // Si tu t'arrêtes plus de 6 s, le coach te relance
@@ -867,7 +869,7 @@ async function makeLandmarker(delegate) {
 
 async function startCamera() {
   status('Caméra…');
-  bubble('Au sol, à 1,5 m !');
+  bubble('Au sol, à 1,5\u00a0m !');
   const cam = $('cam'); cam.style.display = 'block'; $('skel').style.display = 'block';
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('nocam');
   const charge = landmarker ? null : avecDelai(chargerPose());   // on télécharge pendant que la caméra s'ouvre
@@ -1071,8 +1073,8 @@ function nextTarget() {
 }
 // le mot géant (UNE TASSE) rétrécit s'il est trop long pour l'écran
 function fitWord() {
-  const w = $('mWord'); w.style.fontSize = ''; w.style.lineHeight = ''; let f = 92;
-  while ((w.scrollHeight > 180 || w.scrollWidth > w.clientWidth) && f > 36) { f -= 4; w.style.fontSize = f + 'px'; w.style.lineHeight = (f * .92) + 'px' }
+  const w = $('mWord'); w.style.fontSize = ''; w.style.lineHeight = ''; let f = 44;
+  while ((w.scrollHeight > 100 || w.scrollWidth > w.clientWidth) && f > 26) { f -= 2; w.style.fontSize = f + 'px'; w.style.lineHeight = f + 'px' }
 }
 async function startHunt() {
   status('Caméra…'); bubble('Debout !');
