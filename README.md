@@ -20,7 +20,7 @@ Rôle : **démo fil rouge de la masterclass « Créer une app avec Claude »**. 
 | Coach personnage qui crie, compte à voix haute, relance si tu t'arrêtes | Le différenciant de la vidéo : on ne s'entraîne pas avec un compteur |
 | Série de jours + coach qui grandit / boude si tu rates | La raison de revenir le lendemain |
 | Écran « Brancher sur mon réveil » (Raccourcis iPhone, Routines Android) | Contournement de la limite des webapps |
-| L'alarme continue dans l'app (ouverte par le réveil) : bips dès le tap, silence quand tu progresses, ça resonne si tu t'arrêtes | Sans ça, le réveil s'arrête avant l'app et on peut se recoucher |
+| L'alarme continue dans l'app (ouverte par le réveil) : bips dès le tap, sans arrêt jusqu'à la fin de la mission, pas de bouton « Abandonner » (réglage `ALARME.sansPause`) | Sans ça, le réveil s'arrête avant l'app et on peut se recoucher |
 | Réveil de secours iPhone (option) : 2ᵉ réveil 10 min plus tard, coupé par le raccourci « Debout OK » à la fin de la mission | Parade la plus solide contre le recouchage, au prix de 2 raccourcis à créer |
 | Personnalisation (nom, répliques, nb de pompes, voix) | C'est l'exercice des étudiants |
 | Partage de la victoire (image story 1080×1920) | Graine de bouche-à-oreille |

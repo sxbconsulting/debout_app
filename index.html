@@ -236,6 +236,7 @@
     <button class="btn" id="sheetMain"></button>
     <button class="btn ghost" id="sheetResume" onclick="closeQuit()">Reprendre la mission</button>
     <button class="link" id="sheetGiveUp" onclick="closeQuit();goHome()"></button>
+    <p id="sheetNote" style="display:none;text-align:center;margin:4px 0 0">Pas d'abandon&nbsp;: l'alarme sonne tant que la mission n'est pas faite.</p>
   </div>
 </div>
 
@@ -523,7 +524,7 @@ function telecharger() {
    DEBOUT ! — réveil à mission. HTML unique + JS vanilla + localStorage.
    Les lignes marquées « PERSONNALISE » sont celles que les étudiants modifient.
    ===================================================================== */
-const APP_VERSION = 'v1.2.1';
+const APP_VERSION = 'v1.3';
 const KEY = 'debout_v1_';                      // préfixe des clés localStorage (ne pas changer : données existantes)
 
 /* ---------- PERSONNALISE : réglages par défaut du coach ---------- */
@@ -784,8 +785,9 @@ async function startMission(mode) {
 
 /* ---------- L'ALARME CONTINUE DANS L'APP ----------
    Ouverte par le réveil (?mission=1), l'app reprend la sonnerie dès le tap sur « Lancer la mission ».
-   Elle se tait quand tu progresses, et resonne si tu t'arrêtes. Elle ne se coupe qu'à la fin de la mission. */
-const ALARME = { pause: { cam: 10000, nez: 10000, objet: 20000, math: 25000 } };   // PERSONNALISE : silence max sans progresser (ms)
+   Par défaut (sansPause), elle sonne sans arrêt jusqu'à la fin de la mission, et on ne peut pas abandonner.
+   Avec sansPause: false, elle se tait quand tu progresses et resonne si tu t'arrêtes. */
+const ALARME = { sansPause: true, pause: { cam: 10000, nez: 10000, objet: 20000, math: 25000 } };   // PERSONNALISE : sansPause, puis silence max sans progresser (ms)
 let depuisReveil = new URLSearchParams(location.search).has('mission'), actx = null, sireneOsc = null, alarmeTimer = 0, progres = 0;
 function sirene(on) {
   if (on && !sireneOsc) {
@@ -804,10 +806,10 @@ function sirene(on) {
     } catch (e) { console.warn('Son indisponible', e) }
   } else if (!on && sireneOsc) { try { sireneOsc.stop() } catch {} sireneOsc = null }
 }
-function progresse() { progres = Date.now(); sirene(false) }
+function progresse() { progres = Date.now(); if (!ALARME.sansPause) sirene(false) }
 function alarmeDebut() {
   if (!depuisReveil) return;
-  if (!alarmeTimer) { progres = 0; alarmeTimer = setInterval(() => { if (Date.now() - progres > (ALARME.pause[runMode] || 10000)) sirene(true) }, 1000) }
+  if (!alarmeTimer) { progres = 0; alarmeTimer = setInterval(() => { if (ALARME.sansPause || Date.now() - progres > (ALARME.pause[runMode] || 10000)) sirene(true) }, 1000) }
   if (!progres) sirene(true);
 }
 function alarmeFin() {
@@ -850,6 +852,9 @@ function askQuit() {
   $('sheetMain').onclick = math ? closeQuit : () => startMission('math');
   $('sheetResume').style.display = math ? 'none' : '';
   $('sheetGiveUp').textContent = s ? `Abandonner et perdre mes ${s} jour${s > 1 ? 's' : ''}` : 'Abandonner';
+  const bloque = depuisReveil && ALARME.sansPause;        // ouverte par le réveil : pas de sortie, l'alarme sonne jusqu'au bout
+  $('sheetGiveUp').style.display = bloque ? 'none' : '';
+  $('sheetNote').style.display = bloque ? '' : 'none';
   $('sheetBg').classList.add('on');
 }
 function closeQuit() { $('sheetBg').classList.remove('on') }
